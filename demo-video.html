@@ -295,10 +295,10 @@ const ACTIONS = [
   { k:'s1-shared',   t:0.2,  fn: s1_showSharedBar },
   { k:'s1-flights',  t:0.7,  fn: s1_showBoardingPass },
   { k:'s1-return',   t:2.2,  fn: s1_swipeReturnFlight },
-  { k:'s1-scroll',   t:3.2,  fn: s1_scrollToItinerary },
-  { k:'s1-day2',     t:4.0,  fn: s1_clickDay2 },
-  { k:'s1-map1',     t:4.8,  fn: () => s1_tapMapBtn(0) },
-  { k:'s1-map2',     t:5.4,  fn: () => s1_tapMapBtn(1) },
+  { k:'s1-scroll',   t:3.4,  fn: s1_scrollToItinerary },
+  { k:'s1-day2',     t:4.2,  fn: s1_clickDay2 },
+  { k:'s1-map1',     t:4.9,  fn: () => s1_tapMapBtn(0) },
+  { k:'s1-map2',     t:5.5,  fn: () => s1_tapMapBtn(1) },
 
   // ── 第二幕：留言板 ──
   { k:'s2-scroll',   t:6.0,  fn: s2_scrollToBoard },
@@ -434,11 +434,31 @@ function moveCursorToEl(el, { tap = false, cb } = {}) {
   else moveCursor(c.x, c.y);
 }
 
-/* ── iframe 捲動 ── */
-function scrollToSection(id, offset = 0) {
+/* ── iframe 捲動（可取消；避開 sticky nav，避免多段 smooth 互搶往上跳） ── */
+let scrollToken = 0;
+
+function stickyOffset() {
+  const doc = iframeDoc();
+  if (!doc) return 64;
+  const navH = doc.querySelector('.nav')?.getBoundingClientRect().height || 52;
+  const bar = doc.getElementById('shared-bar');
+  const barH = bar && !bar.hidden ? (bar.getBoundingClientRect().height || 0) : 0;
+  return navH + barH + 10;
+}
+
+function scrollToEl(el, { behavior = 'smooth', extra = 0 } = {}) {
+  const win = iframeWin();
+  if (!win || !el) return;
+  const token = ++scrollToken;
+  const top = el.getBoundingClientRect().top + win.scrollY - stickyOffset() - extra;
+  win.scrollTo({ top: Math.max(0, top), behavior });
+  return token;
+}
+
+function scrollToSection(id, opts = {}) {
   const el = iframeDoc()?.getElementById(id);
   if (!el) return;
-  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return scrollToEl(el, opts);
 }
 
 /* ── 字幕：立即換字顯示，避免空窗／被蓋住 ── */
@@ -523,48 +543,33 @@ function s1_showSharedBar() {
 
 function scrollPassIntoView(pass) {
   if (!pass) return;
-  const win = iframeWin();
-  const doc = iframeDoc();
-  if (!win || !doc) return;
-  // 避開 sticky nav（約 52px）＋ shared-bar，讓登機證色帶完整露出
-  const navH = doc.querySelector('.nav')?.getBoundingClientRect().height || 52;
-  const barH = doc.getElementById('shared-bar')?.hidden === false
-    ? (doc.getElementById('shared-bar').getBoundingClientRect().height || 0)
-    : 0;
-  const offset = navH + barH + 10;
-  const top = pass.getBoundingClientRect().top + win.scrollY - offset;
-  win.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  scrollToEl(pass, { behavior: 'smooth' });
 }
 
 function s1_showBoardingPass() {
   const doc = iframeDoc();
   if (!doc) return;
 
-  // 點導覽「航班」，捲到真實登機證區塊（讓票面色帶完整入鏡）
+  // 只移動游標到「航班」，不要 .click() 觸發 hash 跳轉
   const navLink = iframeQ('a[href="#flights"]');
-  const goFlights = () => {
-    T(() => {
-      const pass = iframeQ('.boarding-pass') || iframeQ('#flight-slider') || doc.getElementById('flights');
-      scrollPassIntoView(pass);
-      const c = elCenter(pass);
-      if (c) moveCursor(c.x, Math.min(Math.max(c.y, 180), 400));
-    }, 200);
-  };
-
   if (navLink) {
     const c = elCenter(navLink);
-    if (c) tapAt(c.x, c.y, goFlights);
-    else goFlights();
-  } else {
-    goFlights();
+    if (c) moveCursor(c.x, c.y);
   }
+
+  T(() => {
+    const pass = iframeQ('.boarding-pass') || iframeQ('#flight-slider') || doc.getElementById('flights');
+    scrollPassIntoView(pass);
+    const c = elCenter(pass);
+    if (c) moveCursor(c.x, Math.min(Math.max(c.y, 180), 400));
+  }, 180);
 }
 
 function s1_swipeReturnFlight() {
   const doc = iframeDoc();
   if (!doc) return;
 
-  // 點「回程」圓點，滑到回程登機證
+  // 點「回程」圓點，只做左右滑，不要再垂直捲動（避免跟下一幕行程搶 scroll）
   const returnDot =
     doc.querySelector('.flight-dot[data-flight-dot="1"]') ||
     [...doc.querySelectorAll('.flight-dot')].find((b) => /回/.test(b.textContent || ''));
@@ -572,20 +577,13 @@ function s1_swipeReturnFlight() {
   if (returnDot) {
     const c = elCenter(returnDot);
     if (c) {
-      tapAt(c.x, c.y, () => {
-        returnDot.click();
-        T(() => {
-          const pass = doc.querySelectorAll('.boarding-pass')[1] || doc.querySelector('.boarding-pass.is-return');
-          scrollPassIntoView(pass || doc.querySelector('.boarding-pass'));
-        }, 200);
-      });
+      tapAt(c.x, c.y, () => { returnDot.click(); });
       return;
     }
     returnDot.click();
     return;
   }
 
-  // fallback：直接滑動 flight-slider
   const slider = doc.getElementById('flight-slider');
   if (slider) {
     const slides = slider.querySelectorAll('.flight-slide');
@@ -596,16 +594,24 @@ function s1_swipeReturnFlight() {
 }
 
 function s1_scrollToItinerary() {
-  // 先點導覽「行程」製造真實感，再捲到行程區
+  // 取消前一段尚未完成的 smooth scroll，再穩定捲到行程
+  scrollToken++;
+  const win = iframeWin();
+  if (win) {
+    // 先停住當前慣性／進行中的 smooth
+    win.scrollTo({ top: win.scrollY, behavior: 'instant' });
+  }
+
   const navLink = iframeQ('a[href="#itinerary"]');
   if (navLink) {
     const c = elCenter(navLink);
-    if (c) tapAt(c.x, c.y, () => {
-      scrollToSection('itinerary');
-    });
-  } else {
-    scrollToSection('itinerary');
+    if (c) moveCursor(c.x, c.y); // 不 click hash 連結，避免瀏覽器原生跳轉往上彈
   }
+
+  T(() => {
+    const el = iframeDoc()?.getElementById('itinerary');
+    scrollToEl(el, { behavior: 'smooth' });
+  }, 120);
 }
 
 function s1_clickDay2() {
@@ -1279,7 +1285,7 @@ function cleanupAll() {
 ══════════════════════════════════════════════ */
 function restart() {
   startTs = null; pauseOff = 0; isPaused = false;
-  subIdx = -1; subToken++; activeTyping = null;
+  subIdx = -1; subToken++; scrollToken++; activeTyping = null;
   firedSet.clear();
   document.getElementById('pauseBtn').textContent = '⏸ 暫停';
   document.getElementById('subBar').classList.remove('in');
