@@ -48,6 +48,7 @@ body{
   border:none;
   pointer-events:none;
   background:#fff;
+  z-index:1;
 }
 
 /* ── Home 橫條 ── */
@@ -148,23 +149,24 @@ body{
 }
 
 /* ═══════════════════════════════════════
-   字幕列
+   字幕列（必須蓋在 iframe / 留言板操作區之上）
 ═══════════════════════════════════════ */
 .subtitle-bar{
   position:absolute;
-  bottom:28px;left:10px;right:10px;
-  z-index:170;pointer-events:none;
+  bottom:46px;left:10px;right:10px;
+  z-index:300;pointer-events:none;
   opacity:0;transform:translateY(10px);
-  transition:opacity .4s,transform .4s cubic-bezier(.34,1.56,.64,1);
+  transition:opacity .35s,transform .35s cubic-bezier(.34,1.56,.64,1);
 }
 .subtitle-bar.in{opacity:1;transform:translateY(0);}
 .subtitle-inner{
-  background:rgba(10,8,5,.84);
+  background:rgba(8,6,4,.90);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border-radius:15px;padding:10px 15px;text-align:center;
-  border:1px solid rgba(255,255,255,.07);
+  border-radius:15px;padding:11px 14px;text-align:center;
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 8px 24px rgba(0,0,0,.35);
 }
-.subtitle-text{color:#fff;font-size:13px;font-weight:700;line-height:1.6;}
+.subtitle-text{color:#fff;font-size:13.5px;font-weight:800;line-height:1.55;}
 .hl{color:#FFD166;}
 
 /* ═══════════════════════════════════════
@@ -275,16 +277,17 @@ let demoExpenseKeys = [];      // 新增的 expense 項目 ID
 let demoBoardKeys   = [];      // 新增的 board 訊息（fake）元素 ref
 let demoFakeNodes   = [];      // 直接 injected DOM nodes
 
-/* ── 字幕資料（時間連續銜接，避免空窗把字幕清掉） ── */
+/* ── 字幕資料（時間連續銜接；第二幕與留言板同時開始） ── */
 const SUBS = [
-  { s:0.4,  e:6.3,  html:'出國旅遊不用再翻群組記事本！<span class="hl">每日行程</span>＋<span class="hl">一鍵導航</span>全收錄' },
-  { s:6.3,  e:13.2, html:'即時共享留言板，直接 <span class="hl">Tag 旅伴</span>＋<span class="hl">趣味貼圖</span>一秒呼叫' },
-  { s:13.2, e:20.2, html:'多人共享記帳<span class="hl">即時同步</span>，<span class="hl">日幣自動換算台幣</span>超省心' },
-  { s:20.2, e:26.3, html:'排隊等餐廳不無聊！內建<span class="hl">四人連線</span>小遊戲決定<span class="hl">誰買單</span>' },
+  { s:0.4,  e:6.0,  html:'出國旅遊不用再翻群組記事本！<span class="hl">每日行程</span>＋<span class="hl">一鍵導航</span>全收錄' },
+  { s:6.0,  e:13.0, html:'即時共享留言板，直接 <span class="hl">Tag 旅伴</span>＋<span class="hl">趣味貼圖</span>一秒呼叫' },
+  { s:13.0, e:20.0, html:'多人共享記帳<span class="hl">即時同步</span>，<span class="hl">日幣自動換算台幣</span>超省心' },
+  { s:20.0, e:26.3, html:'排隊等餐廳不無聊！內建<span class="hl">四人連線</span>小遊戲決定<span class="hl">誰買單</span>' },
   { s:26.3, e:30,   html:'<span class="hl">免下載</span>、離線也能看，快把連結傳給你的<span class="hl">旅伴</span>吧！' },
 ];
 let subIdx = -1;
 let subToken = 0;
+const BOARD_SUB_HTML = SUBS[1].html;
 
 /* ── 動作時間軸（秒） ── */
 const ACTIONS = [
@@ -437,31 +440,31 @@ function scrollToSection(id, offset = 0) {
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-/* ── 字幕（用 token 避免舊的 setTimeout 把新字幕清掉） ── */
+/* ── 字幕：立即換字顯示，避免空窗／被蓋住 ── */
+function forceShowSub(html, idx) {
+  const bar  = document.getElementById('subBar');
+  const text = document.getElementById('subText');
+  if (!bar || !text) return;
+  subToken++;
+  subIdx = idx;
+  text.innerHTML = html;
+  // 強制重啟進場動畫，確保看得見
+  bar.classList.remove('in');
+  void bar.offsetWidth;
+  bar.classList.add('in');
+}
+
 function updateSubtitles(sec) {
   const idx = SUBS.findIndex(s => sec >= s.s && sec < s.e);
   if (idx === subIdx) return;
 
-  const bar  = document.getElementById('subBar');
-  const text = document.getElementById('subText');
-  const my   = ++subToken;
-  const html = idx >= 0 ? SUBS[idx].html : '';
-  const prev = subIdx;
-  subIdx = idx;
-
   if (idx < 0) {
-    bar.classList.remove('in');
+    subIdx = idx;
+    document.getElementById('subBar')?.classList.remove('in');
     return;
   }
 
-  // 同場切換：先淡出再換字；首句直接出現
-  if (prev >= 0) bar.classList.remove('in');
-  const delay = prev < 0 ? 0 : 260;
-  setTimeout(() => {
-    if (my !== subToken) return; // 過期的更新直接丟棄
-    text.innerHTML = html;
-    bar.classList.add('in');
-  }, delay);
+  forceShowSub(SUBS[idx].html, idx);
 }
 
 /* ── 進度條 ── */
@@ -566,6 +569,8 @@ function s1_tapMapBtn(index) {
    第二幕：留言板
 ══════════════════════════════════════════════ */
 function s2_scrollToBoard() {
+  // 一進留言板就強制顯示第二幕字幕
+  forceShowSub(BOARD_SUB_HTML, 1);
   scrollToSection('board');
   // 點選 nav 的「留言」
   T(() => {
@@ -580,6 +585,9 @@ function s2_scrollToBoard() {
 function s2_setupBoard() {
   const doc = iframeDoc();
   if (!doc) return;
+
+  // 再保險一次：留言板畫面期間字幕必須在
+  forceShowSub(BOARD_SUB_HTML, 1);
 
   // 顯示 board-wrap（模擬共享已連線狀態）
   const wrap = doc.querySelector('.board-wrap');
