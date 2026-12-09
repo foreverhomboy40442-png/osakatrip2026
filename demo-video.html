@@ -275,15 +275,16 @@ let demoExpenseKeys = [];      // 新增的 expense 項目 ID
 let demoBoardKeys   = [];      // 新增的 board 訊息（fake）元素 ref
 let demoFakeNodes   = [];      // 直接 injected DOM nodes
 
-/* ── 字幕資料 ── */
+/* ── 字幕資料（時間連續銜接，避免空窗把字幕清掉） ── */
 const SUBS = [
-  { s:0.5,  e:6.2, html:'出國旅遊不用再翻群組記事本！<span class="hl">每日行程</span>＋<span class="hl">一鍵導航</span>全收錄' },
-  { s:6.5,  e:13,  html:'即時共享留言板，直接 <span class="hl">Tag 旅伴</span>＋<span class="hl">趣味貼圖</span>一秒呼叫' },
-  { s:13.4, e:20,  html:'多人共享記帳<span class="hl">即時同步</span>，<span class="hl">日幣自動換算台幣</span>超省心' },
-  { s:20.4, e:26.2,html:'排隊等餐廳不無聊！內建<span class="hl">四人連線</span>小遊戲決定<span class="hl">誰買單</span>' },
-  { s:26.4, e:30,  html:'<span class="hl">免下載</span>、離線也能看，快把連結傳給你的<span class="hl">旅伴</span>吧！' },
+  { s:0.4,  e:6.3,  html:'出國旅遊不用再翻群組記事本！<span class="hl">每日行程</span>＋<span class="hl">一鍵導航</span>全收錄' },
+  { s:6.3,  e:13.2, html:'即時共享留言板，直接 <span class="hl">Tag 旅伴</span>＋<span class="hl">趣味貼圖</span>一秒呼叫' },
+  { s:13.2, e:20.2, html:'多人共享記帳<span class="hl">即時同步</span>，<span class="hl">日幣自動換算台幣</span>超省心' },
+  { s:20.2, e:26.3, html:'排隊等餐廳不無聊！內建<span class="hl">四人連線</span>小遊戲決定<span class="hl">誰買單</span>' },
+  { s:26.3, e:30,   html:'<span class="hl">免下載</span>、離線也能看，快把連結傳給你的<span class="hl">旅伴</span>吧！' },
 ];
 let subIdx = -1;
+let subToken = 0;
 
 /* ── 動作時間軸（秒） ── */
 const ACTIONS = [
@@ -311,16 +312,15 @@ const ACTIONS = [
   { k:'s3-conv',     t:17.0, fn: s3_showConvert },
   { k:'s3-submit',   t:18.0, fn: s3_tapSubmit },
 
-  // ── 第四幕：四人連線動物狂點賽車 ──
+  // ── 第四幕：四人連線動物狂點賽車（強制切到賽道遊玩畫面） ──
   { k:'s4-scroll',   t:20.0, fn: s4_scrollToGames },
-  { k:'s4-tab',      t:20.6, fn: s4_clickRaceTab },
-  { k:'s4-inject',   t:21.2, fn: s4_injectRace },
-  { k:'s4-countdown',t:21.7, fn: s4_showCountdown },
-  { k:'s4-taps',     t:22.9, fn: s4_startRaceTaps },
+  { k:'s4-open',     t:20.5, fn: s4_openRaceGameplay },
+  { k:'s4-countdown',t:21.4, fn: s4_showCountdown },
+  { k:'s4-taps',     t:22.6, fn: s4_startRaceTaps },
 
   // ── 第五幕：總結 ──
-  { k:'s5-top',      t:26.0, fn: s5_scrollToTop },
-  { k:'s5-overlay',  t:27.0, fn: s5_showOverlay },
+  { k:'s5-top',      t:26.4, fn: s5_scrollToTop },
+  { k:'s5-overlay',  t:27.2, fn: s5_showOverlay },
   { k:'s5-hide',     t:29.6, fn: s5_hideOverlay },
 
   // ── 清理 (在 29.8s 準備下一輪) ──
@@ -437,21 +437,31 @@ function scrollToSection(id, offset = 0) {
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-/* ── 字幕 ── */
-let subPendingHide = null;
-
+/* ── 字幕（用 token 避免舊的 setTimeout 把新字幕清掉） ── */
 function updateSubtitles(sec) {
   const idx = SUBS.findIndex(s => sec >= s.s && sec < s.e);
   if (idx === subIdx) return;
+
   const bar  = document.getElementById('subBar');
   const text = document.getElementById('subText');
-  bar.classList.remove('in');
+  const my   = ++subToken;
   const html = idx >= 0 ? SUBS[idx].html : '';
-  setTimeout(() => {
-    text.innerHTML = html;
-    if (idx >= 0) bar.classList.add('in');
-  }, subIdx === -1 ? 0 : 320);
+  const prev = subIdx;
   subIdx = idx;
+
+  if (idx < 0) {
+    bar.classList.remove('in');
+    return;
+  }
+
+  // 同場切換：先淡出再換字；首句直接出現
+  if (prev >= 0) bar.classList.remove('in');
+  const delay = prev < 0 ? 0 : 260;
+  setTimeout(() => {
+    if (my !== subToken) return; // 過期的更新直接丟棄
+    text.innerHTML = html;
+    bar.classList.add('in');
+  }, delay);
 }
 
 /* ── 進度條 ── */
@@ -820,92 +830,137 @@ const RACE_MEMBERS = [
   { name: '茶米', av: '🐶' },
 ];
 
+function s4_forceRacePanel(doc) {
+  // 不依賴點擊時序：直接切到「動物狂點賽車」真實面板
+  doc.querySelectorAll('.game-subtab').forEach((t) => {
+    const on = t.getAttribute('data-game-tab') === 'race';
+    t.classList.toggle('is-active', on);
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  doc.querySelectorAll('.game-panel').forEach((p) => {
+    const on = p.getAttribute('data-game-panel') === 'race';
+    p.classList.toggle('is-active', on);
+    p.hidden = !on;
+  });
+}
+
 function s4_scrollToGames() {
+  const doc = iframeDoc();
+  if (doc) ensureSharedBar(doc);
+
   const navLink = iframeQ('a[href="#games"]');
   if (navLink) {
     const c = elCenter(navLink);
-    if (c) tapAt(c.x, c.y, () => scrollToSection('games'));
-  } else {
-    scrollToSection('games');
+    if (c) {
+      tapAt(c.x, c.y, () => {
+        scrollToSection('games');
+        // 提早切到賽車面板，避免只停在「怎麼玩」
+        const d = iframeDoc();
+        if (d) s4_forceRacePanel(d);
+      });
+      return;
+    }
   }
+  scrollToSection('games');
+  if (doc) s4_forceRacePanel(doc);
 }
 
-function s4_clickRaceTab() {
-  const tab = iframeQ('.game-subtab[data-game-tab="race"]');
-  if (!tab) return;
-  const c = elCenter(tab);
-  if (c) tapAt(c.x, c.y, () => { tab.click(); });
-}
-
-function s4_injectRace() {
+function s4_openRaceGameplay() {
   const doc = iframeDoc();
   if (!doc) return;
 
   ensureSharedBar(doc);
+  s4_forceRacePanel(doc);
 
-  // 顯示個人 → 共享提示切換
+  // 游標點一下賽車 tab（視覺回饋）
+  const tab = doc.querySelector('.game-subtab[data-game-tab="race"]');
+  if (tab) {
+    const c = elCenter(tab);
+    if (c) tapAt(c.x, c.y);
+  }
+
   doc.querySelectorAll('.games-hint-personal').forEach((e) => (e.hidden = true));
   doc.querySelectorAll('.games-hint-shared').forEach((e) => (e.hidden = false));
 
-  // 四人連線 presence：全部亮綠燈「4/4 已就位」
+  // 四人連線 presence：全部亮綠燈
   const presence = doc.querySelector('[data-presence-for="race"]');
   if (presence) {
-    presence.innerHTML = RACE_MEMBERS.map((m) => `
+    presence.innerHTML =
+      RACE_MEMBERS.map(
+        (m) => `
       <span class="game-presence-chip is-online demo-fake" title="已就位">
         <span class="game-presence-dot" aria-hidden="true"></span>
         <span aria-hidden="true">${m.av}</span>
         <span>${m.name}</span>
-      </span>`).join('') +
+      </span>`
+      ).join('') +
       `<span class="demo-fake" style="font-size:0.82rem;font-weight:700;color:#2f9e6a;align-self:center;">4/4 已就位</span>`;
     presence.querySelectorAll('.demo-fake').forEach((n) => demoFakeNodes.push(n));
   }
 
-  // 注入四人道賽道（真實 race-* class）
-  const host = doc.getElementById('race-tracks');
-  if (host) {
-    raceFakeProgress = { 阿瓜: 8, 阿萱: 5, 阿亭: 12, 茶米: 3 };
-    host.innerHTML = RACE_MEMBERS.map((m) => `
-      <div class="race-lane demo-fake" data-racer="${m.name}">
-        <div class="race-lane-meta">
-          <span class="race-lane-who"><span aria-hidden="true">${m.av}</span>${m.name}</span>
-          <span class="race-pct demo-pct" data-name="${m.name}">${raceFakeProgress[m.name]}%</span>
-        </div>
-        <div class="race-track" aria-hidden="true">
-          <span class="race-racer demo-racer" data-name="${m.name}" style="left:0.35rem">${m.av}</span>
-          <span class="race-finish"></span>
-        </div>
-      </div>`).join('');
-    host.querySelectorAll('.demo-fake,.demo-pct,.demo-racer').forEach((n) => demoFakeNodes.push(n));
-    // 初始位置
-    paintRaceProgress(doc);
-  }
-
-  // 狀態文字 + 隱藏「發起賽車」、顯示加速鍵（倒數後才狂點）
-  const status = doc.getElementById('race-status');
-  if (status) {
-    status.textContent = '四人已連線！準備倒數…';
-    status.hidden = false;
-  }
+  // 隱藏「發起賽車」、先藏加速鍵（倒數後再出現）
   const startBtn = doc.getElementById('race-start');
   if (startBtn) startBtn.hidden = true;
   const tapBtn = doc.getElementById('race-tap');
   if (tapBtn) tapBtn.hidden = true;
 
-  // 確保賽道區在畫面內
+  const status = doc.getElementById('race-status');
+  if (status) {
+    status.hidden = false;
+    status.textContent = '四人已連線！準備倒數…';
+    status.style.fontSize = '1rem';
+    status.style.fontWeight = '700';
+    status.style.textAlign = 'center';
+  }
+
+  // 注入真實 race-* 結構的四人道賽道
+  raceFakeProgress = { 阿瓜: 6, 阿萱: 4, 阿亭: 10, 茶米: 3 };
+  const host = doc.getElementById('race-tracks');
+  if (host) {
+    host.innerHTML = RACE_MEMBERS.map(
+      (m) => `
+      <div class="race-lane demo-fake" data-racer="${m.name}">
+        <div class="race-lane-meta">
+          <span class="race-lane-who"><span aria-hidden="true">${m.av}</span>${m.name}</span>
+          <span class="race-pct demo-pct" data-name="${m.name}">0%</span>
+        </div>
+        <div class="race-track" aria-hidden="true">
+          <span class="race-racer demo-racer" data-name="${m.name}">${m.av}</span>
+          <span class="race-finish"></span>
+        </div>
+      </div>`
+    ).join('');
+    host.querySelectorAll('.demo-fake, .demo-pct, .demo-racer').forEach((n) => demoFakeNodes.push(n));
+  }
+
+  // 等 panel 顯示完成後再量寬度、捲到賽道中央
   const stage = doc.getElementById('race-stage');
   if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      paintRaceProgress(doc);
+      if (stage) stage.scrollIntoView({ behavior: 'instant', block: 'center' });
+    });
+  });
 }
 
 function s4_showCountdown() {
   const doc = iframeDoc();
   if (!doc) return;
+
+  // 倒數期間再確認賽道在畫面中
+  const stage = doc.getElementById('race-stage');
+  if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  paintRaceProgress(doc);
+
   const status = doc.getElementById('race-status');
   const nums = ['3️⃣', '2️⃣', '1️⃣', '🏁 GO!'];
   nums.forEach((n, i) => {
     T(() => {
       if (status) {
         status.textContent = n;
-        status.style.fontSize = i === 3 ? '1.35rem' : '1.6rem';
+        status.style.fontSize = i === 3 ? '1.35rem' : '1.75rem';
         status.style.fontWeight = '800';
         status.style.textAlign = 'center';
       }
@@ -917,13 +972,19 @@ function s4_showCountdown() {
           if (c) moveCursor(c.x, c.y);
         }
       }
-    }, i * 280);
+    }, i * 260);
   });
 }
 
 function s4_startRaceTaps() {
   const doc = iframeDoc();
   if (!doc) return;
+
+  // 再強制一次面板＋捲動，確保遊玩畫面在正中央
+  s4_forceRacePanel(doc);
+  const stage = doc.getElementById('race-stage');
+  if (stage) stage.scrollIntoView({ behavior: 'instant', block: 'center' });
+
   const btn = doc.getElementById('race-tap');
   if (!btn) return;
   btn.hidden = false;
@@ -931,13 +992,15 @@ function s4_startRaceTaps() {
   const status = doc.getElementById('race-status');
   if (status) {
     status.textContent = '狂點中！四人同步衝刺 🏎️';
-    status.style.fontSize = '';
+    status.style.fontSize = '1rem';
   }
 
+  // 重新量測按鈕座標（捲動後）
   const c = elCenter(btn);
   if (!c) return;
 
-  raceFakeProgress = { 阿瓜: 12, 阿萱: 8, 阿亭: 18, 茶米: 6 };
+  raceFakeProgress = { 阿瓜: 14, 阿萱: 9, 阿亭: 20, 茶米: 7 };
+  paintRaceProgress(doc);
 
   let tapCount = 0;
   if (raceTapIv) clearInterval(raceTapIv);
@@ -946,41 +1009,40 @@ function s4_startRaceTaps() {
     if (isPaused) return;
     tapCount++;
 
-    // 游標連點波紋
-    tapAt(c.x + (Math.random() - 0.5) * 8, c.y + (Math.random() - 0.5) * 5, null);
+    const latest = elCenter(btn) || c;
+    tapAt(latest.x + (Math.random() - 0.5) * 8, latest.y + (Math.random() - 0.5) * 5, null);
 
-    // 四人各自推進（阿亭領先、我方阿瓜緊追）— 幅度拉大讓衝刺更明顯
-    raceFakeProgress['阿亭'] = Math.min(98, raceFakeProgress['阿亭'] + (Math.random() * 5.5 + 3.5));
-    raceFakeProgress['阿瓜'] = Math.min(95, raceFakeProgress['阿瓜'] + (Math.random() * 5.0 + 3.0));
-    raceFakeProgress['阿萱'] = Math.min(90, raceFakeProgress['阿萱'] + (Math.random() * 3.8 + 2.0));
-    raceFakeProgress['茶米'] = Math.min(88, raceFakeProgress['茶米'] + (Math.random() * 4.0 + 1.8));
+    raceFakeProgress['阿亭'] = Math.min(100, raceFakeProgress['阿亭'] + (Math.random() * 6.0 + 4.0));
+    raceFakeProgress['阿瓜'] = Math.min(96, raceFakeProgress['阿瓜'] + (Math.random() * 5.2 + 3.4));
+    raceFakeProgress['阿萱'] = Math.min(90, raceFakeProgress['阿萱'] + (Math.random() * 4.0 + 2.2));
+    raceFakeProgress['茶米'] = Math.min(88, raceFakeProgress['茶米'] + (Math.random() * 4.2 + 2.0));
     paintRaceProgress(doc);
 
-    if (tapCount >= 16) {
+    if (tapCount >= 18) {
       clearInterval(raceTapIv);
       raceTapIv = null;
-      // 終點結果
-      raceFakeProgress['阿亭'] = Math.max(raceFakeProgress['阿亭'], 100);
+      raceFakeProgress['阿亭'] = 100;
       paintRaceProgress(doc);
       if (status) {
         status.textContent = '🏆 阿亭第一！阿瓜第二 — 茶米買單 💸';
         status.style.fontSize = '0.95rem';
       }
     }
-  }, 150);
+  }, 140);
 }
 
 function paintRaceProgress(doc) {
   RACE_MEMBERS.forEach(({ name }) => {
-    const pct = raceFakeProgress[name] || 0;
+    const pct = Math.max(0, Math.min(100, raceFakeProgress[name] || 0));
     const pctEl = doc.querySelector(`.demo-pct[data-name="${name}"]`);
     const racer = doc.querySelector(`.demo-racer[data-name="${name}"]`);
     if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
-    if (racer) {
-      const track = racer.parentElement;
-      const max = Math.max(0, (track ? track.clientWidth : 0) - 40);
-      racer.style.left = `${0.35 + (max * pct) / 100}px`;
-    }
+    if (!racer) return;
+    const track = racer.parentElement;
+    const max = Math.max(0, (track ? track.clientWidth : 280) - 40);
+    // 百分比換算成 px，確保動物真的在賽道上移動
+    racer.style.left = `${Math.max(4, (max * pct) / 100)}px`;
+    racer.style.transition = 'left 0.28s linear';
   });
 }
 
@@ -1096,10 +1158,11 @@ function cleanupAll() {
 ══════════════════════════════════════════════ */
 function restart() {
   startTs = null; pauseOff = 0; isPaused = false;
-  subIdx = -1; activeTyping = null;
+  subIdx = -1; subToken++; activeTyping = null;
   firedSet.clear();
   document.getElementById('pauseBtn').textContent = '⏸ 暫停';
   document.getElementById('subBar').classList.remove('in');
+  document.getElementById('subText').innerHTML = '';
   s5_hideOverlay();
   hideCursor();
   clearTimers();
