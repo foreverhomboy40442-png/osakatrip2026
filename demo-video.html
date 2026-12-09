@@ -279,7 +279,7 @@ let demoFakeNodes   = [];      // 直接 injected DOM nodes
 
 /* ── 字幕資料（時間連續銜接；第二幕與留言板同時開始） ── */
 const SUBS = [
-  { s:0.4,  e:6.0,  html:'出國旅遊不用再翻群組記事本！<span class="hl">每日行程</span>＋<span class="hl">一鍵導航</span>全收錄' },
+  { s:0.4,  e:6.0,  html:'出國旅遊不用再翻群組記事本！<span class="hl">登機證航班</span>＋<span class="hl">每日行程</span>全收錄' },
   { s:6.0,  e:13.0, html:'即時共享留言板，直接 <span class="hl">Tag 旅伴</span>＋<span class="hl">趣味貼圖</span>一秒呼叫' },
   { s:13.0, e:20.0, html:'多人共享記帳<span class="hl">即時同步</span>，<span class="hl">日幣自動換算台幣</span>超省心' },
   { s:20.0, e:26.3, html:'排隊等餐廳不無聊！內建<span class="hl">四人連線</span>小遊戲決定<span class="hl">誰買單</span>' },
@@ -291,13 +291,14 @@ const BOARD_SUB_HTML = SUBS[1].html;
 
 /* ── 動作時間軸（秒） ── */
 const ACTIONS = [
-  // ── 第一幕：先停在首頁封面（約 2 秒），再進每日行程 ──
+  // ── 第一幕：先展示登機證航班，再進每日行程 ──
   { k:'s1-shared',   t:0.2,  fn: s1_showSharedBar },
-  { k:'s1-hero',     t:0.9,  fn: s1_pointHero },
-  { k:'s1-scroll',   t:2.3,  fn: s1_scrollToItinerary },
-  { k:'s1-day2',     t:3.2,  fn: s1_clickDay2 },
-  { k:'s1-map1',     t:4.3,  fn: () => s1_tapMapBtn(0) },
-  { k:'s1-map2',     t:5.3,  fn: () => s1_tapMapBtn(1) },
+  { k:'s1-flights',  t:0.7,  fn: s1_showBoardingPass },
+  { k:'s1-return',   t:2.2,  fn: s1_swipeReturnFlight },
+  { k:'s1-scroll',   t:3.2,  fn: s1_scrollToItinerary },
+  { k:'s1-day2',     t:4.0,  fn: s1_clickDay2 },
+  { k:'s1-map1',     t:4.8,  fn: () => s1_tapMapBtn(0) },
+  { k:'s1-map2',     t:5.4,  fn: () => s1_tapMapBtn(1) },
 
   // ── 第二幕：留言板 ──
   { k:'s2-scroll',   t:6.0,  fn: s2_scrollToBoard },
@@ -494,7 +495,7 @@ function updateTyping(sec) {
 }
 
 /* ══════════════════════════════════════════════
-   第一幕：首頁封面 → 每日行程
+   第一幕：登機證航班 → 每日行程
 ══════════════════════════════════════════════ */
 function ensureSharedBar(doc) {
   const sharedBar = doc.getElementById('shared-bar');
@@ -515,17 +516,77 @@ function s1_showSharedBar() {
   const doc = iframeDoc();
   if (!doc) return;
   ensureSharedBar(doc);
-  // 停留首頁封面：確保捲在最上方
+  // 先停在頂部，帶出標題＋即將展示的登機證區
   iframeWin()?.scrollTo({ top: 0, behavior: 'instant' });
   hideCursor();
 }
 
-function s1_pointHero() {
-  // 游標輕點標題區，停留首頁讓封面被看清楚
-  const title = iframeQ('#trip-title, .hero h1, .hero');
-  if (!title) return;
-  const c = elCenter(title);
-  if (c) moveCursor(c.x, Math.max(80, c.y));
+function s1_showBoardingPass() {
+  const doc = iframeDoc();
+  if (!doc) return;
+
+  // 點導覽「航班」，捲到真實登機證區塊（讓票面色帶完整入鏡）
+  const navLink = iframeQ('a[href="#flights"]');
+  const goFlights = () => {
+    const flights = doc.getElementById('flights');
+    if (flights) {
+      flights.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      scrollToSection('flights');
+    }
+    T(() => {
+      const pass = iframeQ('.boarding-pass') || iframeQ('#flight-slider');
+      if (pass) {
+        // 對齊票面頂部，不要切到中間
+        pass.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const c = elCenter(pass);
+        if (c) moveCursor(c.x, Math.min(Math.max(c.y, 160), 380));
+      }
+    }, 400);
+  };
+
+  if (navLink) {
+    const c = elCenter(navLink);
+    if (c) tapAt(c.x, c.y, goFlights);
+    else goFlights();
+  } else {
+    goFlights();
+  }
+}
+
+function s1_swipeReturnFlight() {
+  const doc = iframeDoc();
+  if (!doc) return;
+
+  // 點「回程」圓點，滑到回程登機證
+  const returnDot =
+    doc.querySelector('.flight-dot[data-flight-dot="1"]') ||
+    [...doc.querySelectorAll('.flight-dot')].find((b) => /回/.test(b.textContent || ''));
+
+  if (returnDot) {
+    const c = elCenter(returnDot);
+    if (c) {
+      tapAt(c.x, c.y, () => {
+        returnDot.click();
+        T(() => {
+          const pass = doc.querySelectorAll('.boarding-pass')[1] || doc.querySelector('.boarding-pass.is-return');
+          if (pass) pass.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 200);
+      });
+      return;
+    }
+    returnDot.click();
+    return;
+  }
+
+  // fallback：直接滑動 flight-slider
+  const slider = doc.getElementById('flight-slider');
+  if (slider) {
+    const slides = slider.querySelectorAll('.flight-slide');
+    if (slides[1]) {
+      slider.scrollTo({ left: slides[1].offsetLeft, behavior: 'smooth' });
+    }
+  }
 }
 
 function s1_scrollToItinerary() {
