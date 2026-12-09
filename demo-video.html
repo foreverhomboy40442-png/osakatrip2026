@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大阪京都露營瘋女18 | 功能示範影片</title>
+<style>
+/* ═══════════════════════════════════════
+   外框與基礎
+═══════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{
+  min-height:100vh;
+  background:radial-gradient(ellipse at 50% 30%,#2e2820 0%,#100d0a 100%);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  font-family:'PingFang TC','Microsoft JhengHei',sans-serif;
+  overflow:hidden;gap:0;
+}
+
+/* ── 手機外殼 ── */
+.phone-wrapper{
+  width:390px;height:844px;
+  transform-origin:top center;
+  flex-shrink:0;position:relative;
+}
+.phone-frame{
+  width:100%;height:100%;
+  background:#1c1b1f;
+  border-radius:50px;
+  border:2.5px solid #3c3a42;
+  box-shadow:0 0 0 1px #252330,inset 0 0 0 1px #0d0c10,
+             0 40px 100px rgba(0,0,0,.95),0 10px 24px rgba(0,0,0,.6);
+  overflow:hidden;position:relative;
+  transition:border-radius .35s,border-color .35s,box-shadow .35s;
+}
+.phone-frame.no-frame{border-radius:0;border-color:transparent;box-shadow:none;}
+.dynamic-island{
+  position:absolute;top:12px;left:50%;transform:translateX(-50%);
+  width:126px;height:36px;background:#000;border-radius:20px;
+  z-index:200;pointer-events:none;transition:opacity .35s;
+}
+
+/* ── iframe：填滿手機螢幕 ── */
+#demoFrame{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  border:none;
+  pointer-events:none;
+  background:#fff;
+  z-index:1;
+}
+
+/* ── Home 橫條 ── */
+.home-bar{
+  position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  width:130px;height:5px;
+  background:rgba(0,0,0,.22);border-radius:3px;
+  z-index:200;pointer-events:none;transition:opacity .35s;
+}
+
+/* ═══════════════════════════════════════
+   假手指游標 Tap Indicator
+═══════════════════════════════════════ */
+.tap-cursor{
+  position:absolute;
+  width:38px;height:38px;
+  border-radius:50%;
+  background:rgba(255,210,80,.28);
+  border:2.5px solid rgba(255,210,80,.75);
+  pointer-events:none;
+  z-index:150;
+  transform:translate(-50%,-50%);
+  left:-100px;top:-100px;
+  opacity:0;
+  transition:left .65s cubic-bezier(.4,0,.2,1),
+             top .65s cubic-bezier(.4,0,.2,1),
+             opacity .3s;
+}
+.tap-cursor.visible{opacity:1;}
+.tap-cursor.tapping{animation:tapPulse .32s ease;}
+@keyframes tapPulse{
+  0%  {transform:translate(-50%,-50%) scale(1);}
+  40% {transform:translate(-50%,-50%) scale(.78);background:rgba(255,210,80,.55);}
+  100%{transform:translate(-50%,-50%) scale(1);}
+}
+
+/* ── 點擊波紋 ── */
+.ripple{
+  position:absolute;
+  border-radius:50%;
+  background:rgba(255,210,80,.4);
+  transform:scale(0);
+  animation:rippleOut .6s linear forwards;
+  pointer-events:none;z-index:149;
+}
+@keyframes rippleOut{to{transform:scale(5);opacity:0;}}
+
+/* ═══════════════════════════════════════
+   總結 Overlay（第五幕）
+═══════════════════════════════════════ */
+.summary-overlay{
+  position:absolute;inset:0;
+  background:rgba(15,10,5,.65);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;
+  z-index:160;
+  opacity:0;pointer-events:none;
+  transition:opacity .6s ease;
+}
+.summary-overlay.in{opacity:1;}
+.summary-card{
+  background:rgba(253,251,247,.97);
+  border-radius:24px;
+  padding:28px 24px;
+  text-align:center;
+  width:320px;
+  box-shadow:0 20px 60px rgba(0,0,0,.35);
+  border:1px solid rgba(224,69,44,.15);
+  transform:scale(.88) translateY(16px);
+  transition:transform .6s cubic-bezier(.34,1.56,.64,1) .1s;
+}
+.summary-overlay.in .summary-card{transform:scale(1) translateY(0);}
+.summary-logo{font-size:32px;margin-bottom:12px;}
+.summary-title{
+  font-size:20px;font-weight:900;
+  color:#e0452c;line-height:1.3;margin-bottom:8px;
+  letter-spacing:.03em;
+}
+.summary-sub{font-size:12px;color:#6d5c51;margin-bottom:16px;}
+.summary-feat-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:8px;margin-bottom:16px;
+}
+.summary-feat{
+  background:#f7f3ee;border:1px solid rgba(224,69,44,.12);
+  border-radius:12px;padding:10px 8px;text-align:center;
+}
+.summary-feat-icon{font-size:22px;margin-bottom:4px;}
+.summary-feat-name{font-size:10.5px;font-weight:700;color:#2a1d17;}
+.summary-cta{
+  display:inline-block;
+  background:#e0452c;color:#fff;
+  font-size:12px;font-weight:800;
+  padding:7px 20px;border-radius:20px;
+  box-shadow:0 4px 16px rgba(224,69,44,.4);
+  letter-spacing:.03em;
+}
+
+/* ═══════════════════════════════════════
+   字幕列（必須蓋在 iframe / 留言板操作區之上）
+═══════════════════════════════════════ */
+.subtitle-bar{
+  position:absolute;
+  bottom:46px;left:10px;right:10px;
+  z-index:300;pointer-events:none;
+  opacity:0;transform:translateY(10px);
+  transition:opacity .35s,transform .35s cubic-bezier(.34,1.56,.64,1);
+}
+.subtitle-bar.in{opacity:1;transform:translateY(0);}
+.subtitle-inner{
+  background:rgba(8,6,4,.90);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-radius:15px;padding:11px 14px;text-align:center;
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 8px 24px rgba(0,0,0,.35);
+}
+.subtitle-text{color:#fff;font-size:13.5px;font-weight:800;line-height:1.55;}
+.hl{color:#FFD166;}
+
+/* ═══════════════════════════════════════
+   控制面板
+═══════════════════════════════════════ */
+.ctrl-panel{
+  display:flex;flex-direction:column;align-items:center;
+  gap:9px;margin-top:12px;flex-shrink:0;
+}
+.ctrl-row{display:flex;gap:8px;}
+.ctrl-btn{
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);
+  color:rgba(255,255,255,.85);border-radius:20px;
+  padding:6px 15px;font-size:11.5px;cursor:pointer;
+  transition:all .2s;font-family:inherit;font-weight:600;
+}
+.ctrl-btn:hover{background:rgba(255,255,255,.2);color:#fff;}
+.prog-row{display:flex;align-items:center;gap:9px;}
+.prog-track{
+  flex:1;height:3px;background:rgba(255,255,255,.15);
+  border-radius:2px;overflow:visible;position:relative;
+}
+.prog-fill{
+  height:100%;background:#e0452c;border-radius:2px;
+  width:0%;transition:width .1s linear;position:relative;
+}
+.prog-fill::after{
+  content:'';position:absolute;right:-5px;top:-4.5px;
+  width:11px;height:11px;background:#fff;
+  border-radius:50%;border:2px solid #e0452c;
+}
+.timer-txt{
+  font-size:11px;color:rgba(255,255,255,.45);
+  min-width:28px;text-align:right;font-variant-numeric:tabular-nums;
+}
+</style>
+</head>
+<body>
+
+<div class="phone-wrapper" id="phoneWrapper">
+  <div class="phone-frame" id="phoneFrame">
+    <div class="dynamic-island" id="dynIsland"></div>
+
+    <!-- 真實網站 iframe -->
+    <iframe id="demoFrame" src="index.html" title="大阪京都露營瘋女18 功能示範"></iframe>
+
+    <!-- 假手指游標 -->
+    <div class="tap-cursor" id="tapCursor"></div>
+    <div id="rippleLayer"></div>
+
+    <!-- 第五幕總結 Overlay -->
+    <div class="summary-overlay" id="summaryOverlay">
+      <div class="summary-card">
+        <div class="summary-logo">🗾</div>
+        <div class="summary-title">免下載 App<br>一條連結全團同步！</div>
+        <div class="summary-sub">大阪京都露營瘋女18・2026/11/19–11/24</div>
+        <div class="summary-feat-grid">
+          <div class="summary-feat"><div class="summary-feat-icon">🗺️</div><div class="summary-feat-name">每日行程</div></div>
+          <div class="summary-feat"><div class="summary-feat-icon">💬</div><div class="summary-feat-name">Tag 留言</div></div>
+          <div class="summary-feat"><div class="summary-feat-icon">💰</div><div class="summary-feat-name">共享記帳</div></div>
+          <div class="summary-feat"><div class="summary-feat-icon">🎮</div><div class="summary-feat-name">連線遊戲</div></div>
+        </div>
+        <div class="summary-cta">🔗 傳連結給你的旅伴</div>
+      </div>
+    </div>
+
+    <!-- 字幕列 -->
+    <div class="subtitle-bar" id="subBar">
+      <div class="subtitle-inner">
+        <div class="subtitle-text" id="subText"></div>
+      </div>
+    </div>
+
+    <div class="home-bar" id="homeBar"></div>
+  </div>
+</div>
+
+<!-- 控制面板 -->
+<div class="ctrl-panel" id="ctrlPanel">
+  <div class="ctrl-row">
+    <button class="ctrl-btn" onclick="restart()">↺ 重新播放</button>
+    <button class="ctrl-btn" id="pauseBtn" onclick="togglePause()">⏸ 暫停</button>
+    <button class="ctrl-btn" onclick="toggleFrame()">📱 隱藏外框</button>
+  </div>
+  <div class="prog-row" id="progRow">
+    <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+    <div class="timer-txt" id="timerTxt">0s</div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════
+   動畫控制器核心
+══════════════════════════════════════════════ */
+const TOTAL_MS  = 30000;
+const IFRAME_ID = 'demoFrame';
+
+let startTs    = null;
+let pauseOff   = 0;
+let isPaused   = false;
+let pauseStart = 0;
+let timers     = [];
+let firedSet   = new Set();   // 已觸發的 action key
+let frameReady = false;       // iframe 是否已載入
+
+// Demo 追蹤（清理用）
+let demoExpenseKeys = [];      // 新增的 expense 項目 ID
+let demoBoardKeys   = [];      // 新增的 board 訊息（fake）元素 ref
+let demoFakeNodes   = [];      // 直接 injected DOM nodes
+
+/* ── 字幕資料（時間連續銜接；第二幕與留言板同時開始） ── */
+const SUBS = [
+  { s:0.4,  e:6.0,  html:'出國旅遊不用再翻群組記事本！<span class="hl">登機證航班</span>＋<span class="hl">每日行程</span>全收錄' },
+  { s:6.0,  e:13.0, html:'即時共享留言板，直接 <span class="hl">Tag 旅伴</span>＋<span class="hl">趣味貼圖</span>一秒呼叫' },
+  { s:13.0, e:20.0, html:'多人共享記帳<span class="hl">即時同步</span>，<span class="hl">日幣自動換算台幣</span>超省心' },
+  { s:20.0, e:26.3, html:'排隊等餐廳不無聊！內建<span class="hl">四人連線</span>小遊戲決定<span class="hl">誰買單</span>' },
+  { s:26.3, e:30,   html:'<span class="hl">免下載</span>、離線也能看，快把連結傳給你的<span class="hl">旅伴</span>吧！' },
+];
+let subIdx = -1;
+let subToken = 0;
+const BOARD_SUB_HTML = SUBS[1].html;
+
+/* ── 動作時間軸（秒） ── */
+const ACTIONS = [
+  // ── 第一幕：先展示登機證航班，再進每日行程 ──
+  { k:'s1-shared',   t:0.2,  fn: s1_showSharedBar },
+  { k:'s1-flights',  t:0.7,  fn: s1_showBoardingPass },
+  { k:'s1-return',   t:2.2,  fn: s1_swipeReturnFlight },
+  { k:'s1-scroll',   t:3.4,  fn: s1_scrollToItinerary },
+  { k:'s1-day2',     t:4.2,  fn: s1_clickDay2 },
+  { k:'s1-map1',     t:4.9,  fn: () => s1_tapMapBtn(0) },
+  { k:'s1-map2',     t:5.5,  fn: () => s1_tapMapBtn(1) },
+
+  // ── 第二幕：留言板 ──
+  { k:'s2-scroll',   t:6.0,  fn: s2_scrollToBoard },
+  { k:'s2-setup',    t:6.6,  fn: s2_setupBoard },
+  { k:'s2-typestart',t:7.2,  fn: s2_startTyping },
+  { k:'s2-sticker',  t:9.8,  fn: s2_tapSticker },
+  { k:'s2-send',     t:11.0, fn: s2_tapSend },
+  { k:'s2-newmsg',   t:11.5, fn: s2_insertNewMessage },
+
+  // ── 第三幕：記帳 ──
+  { k:'s3-scroll',   t:13.0, fn: s3_scrollToExpense },
+  { k:'s3-item',     t:13.8, fn: s3_fillItem },
+  { k:'s3-cur',      t:15.0, fn: s3_selectCurrency },
+  { k:'s3-amt',      t:15.8, fn: s3_fillAmount },
+  { k:'s3-conv',     t:17.0, fn: s3_showConvert },
+  { k:'s3-submit',   t:18.0, fn: s3_tapSubmit },
+
+  // ── 第四幕：四人連線動物狂點賽車（強制切到賽道遊玩畫面） ──
+  { k:'s4-scroll',   t:20.0, fn: s4_scrollToGames },
+  { k:'s4-open',     t:20.5, fn: s4_openRaceGameplay },
+  { k:'s4-countdown',t:21.4, fn: s4_showCountdown },
+  { k:'s4-taps',     t:22.6, fn: s4_startRaceTaps },
+
+  // ── 第五幕：總結 ──
+  { k:'s5-top',      t:26.4, fn: s5_scrollToTop },
+  { k:'s5-overlay',  t:27.2, fn: s5_showOverlay },
+  { k:'s5-hide',     t:29.6, fn: s5_hideOverlay },
+
+  // ── 清理 (在 29.8s 準備下一輪) ──
+  { k:'cleanup',     t:29.8, fn: cleanupAll },
+];
+
+/* ══════════════════════════════════════════════
+   主循環
+══════════════════════════════════════════════ */
+function loop(ts) {
+  if (!startTs) startTs = ts;
+  requestAnimationFrame(loop);
+  if (isPaused || !frameReady) return;
+
+  const ms  = (ts - startTs - pauseOff) % TOTAL_MS;
+  const sec = ms / 1000;
+
+  // 重置觸發標記（新一輪）
+  if (ms < 100) firedSet.clear();
+
+  updateProgress(ms);
+  updateSubtitles(sec);
+  updateTyping(sec);
+  fireActions(sec);
+}
+
+function fireActions(sec) {
+  ACTIONS.forEach(a => {
+    if (!firedSet.has(a.k) && sec >= a.t) {
+      firedSet.add(a.k);
+      try { a.fn(); } catch(e) { console.warn('action err', a.k, e); }
+    }
+  });
+}
+
+/* ── Helpers ── */
+function iframeDoc() {
+  return document.getElementById(IFRAME_ID)?.contentDocument;
+}
+function iframeWin() {
+  return document.getElementById(IFRAME_ID)?.contentWindow;
+}
+function iframeQ(sel) {
+  return iframeDoc()?.querySelector(sel);
+}
+function iframeQA(sel) {
+  return [...(iframeDoc()?.querySelectorAll(sel) || [])];
+}
+
+function wait(ms) {
+  return new Promise(r => { const id = setTimeout(r, ms); timers.push(id); });
+}
+function T(fn, ms) {
+  const id = setTimeout(fn, ms);
+  timers.push(id);
+  return id;
+}
+function clearTimers() {
+  timers.forEach(clearTimeout);
+  timers = [];
+}
+
+/* ── 游標 ── */
+const cursor = document.getElementById('tapCursor');
+
+function moveCursor(x, y, { show = true } = {}) {
+  cursor.style.left = x + 'px';
+  cursor.style.top  = y + 'px';
+  if (show) cursor.classList.add('visible');
+}
+
+function hideCursor() {
+  cursor.classList.remove('visible');
+}
+
+function tapAt(x, y, cb) {
+  moveCursor(x, y);
+  T(() => {
+    cursor.classList.add('tapping');
+    spawnRipple(x, y);
+    T(() => {
+      cursor.classList.remove('tapping');
+      if (cb) cb();
+    }, 320);
+  }, 350);
+}
+
+function spawnRipple(x, y) {
+  const r = document.createElement('div');
+  r.className = 'ripple';
+  r.style.cssText = `width:40px;height:40px;left:${x-20}px;top:${y-20}px;`;
+  document.getElementById('rippleLayer').appendChild(r);
+  setTimeout(() => r.remove(), 650);
+}
+
+function elCenter(el) {
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+function moveCursorToEl(el, { tap = false, cb } = {}) {
+  if (!el) return;
+  const c = elCenter(el);
+  if (!c) return;
+  if (tap) tapAt(c.x, c.y, cb);
+  else moveCursor(c.x, c.y);
+}
+
+/* ── iframe 捲動（可取消；避開 sticky nav，避免多段 smooth 互搶往上跳） ── */
+let scrollToken = 0;
+
+function stickyOffset() {
+  const doc = iframeDoc();
+  if (!doc) return 64;
+  const navH = doc.querySelector('.nav')?.getBoundingClientRect().height || 52;
+  const bar = doc.getElementById('shared-bar');
+  const barH = bar && !bar.hidden ? (bar.getBoundingClientRect().height || 0) : 0;
+  return navH + barH + 10;
+}
+
+function scrollToEl(el, { behavior = 'smooth', extra = 0 } = {}) {
+  const win = iframeWin();
+  if (!win || !el) return;
+  const token = ++scrollToken;
+  const top = el.getBoundingClientRect().top + win.scrollY - stickyOffset() - extra;
+  win.scrollTo({ top: Math.max(0, top), behavior });
+  return token;
+}
+
+function scrollToSection(id, opts = {}) {
+  const el = iframeDoc()?.getElementById(id);
+  if (!el) return;
+  return scrollToEl(el, opts);
+}
+
+/* ── 字幕：立即換字顯示，避免空窗／被蓋住 ── */
+function forceShowSub(html, idx) {
+  const bar  = document.getElementById('subBar');
+  const text = document.getElementById('subText');
+  if (!bar || !text) return;
+  subToken++;
+  subIdx = idx;
+  text.innerHTML = html;
+  // 強制重啟進場動畫，確保看得見
+  bar.classList.remove('in');
+  void bar.offsetWidth;
+  bar.classList.add('in');
+}
+
+function updateSubtitles(sec) {
+  const idx = SUBS.findIndex(s => sec >= s.s && sec < s.e);
+  if (idx === subIdx) return;
+
+  if (idx < 0) {
+    subIdx = idx;
+    document.getElementById('subBar')?.classList.remove('in');
+    return;
+  }
+
+  forceShowSub(SUBS[idx].html, idx);
+}
+
+/* ── 進度條 ── */
+function updateProgress(ms) {
+  document.getElementById('progFill').style.width = (ms / TOTAL_MS * 100) + '%';
+  document.getElementById('timerTxt').textContent  = Math.floor(ms / 1000) + 's';
+}
+
+/* ══════════════════════════════════════════════
+   打字動畫系統
+══════════════════════════════════════════════ */
+let activeTyping = null;
+
+function startTypeInto(selector, text, startSec, durationSec) {
+  activeTyping = { selector, text, startSec, durationSec };
+}
+
+function updateTyping(sec) {
+  if (!activeTyping) return;
+  const { selector, text, startSec, durationSec } = activeTyping;
+  if (sec < startSec) return;
+  const p = Math.min(1, (sec - startSec) / durationSec);
+  const n = Math.round(text.length * p);
+  const el = iframeQ(selector);
+  if (el) el.value = text.slice(0, n);
+  if (p >= 1) activeTyping = null;
+}
+
+/* ══════════════════════════════════════════════
+   第一幕：登機證航班 → 每日行程
+══════════════════════════════════════════════ */
+function ensureSharedBar(doc) {
+  const sharedBar = doc.getElementById('shared-bar');
+  if (!sharedBar) return;
+  sharedBar.hidden = false;
+  sharedBar.innerHTML = `
+    <span class="shared-avatars" aria-hidden="true">
+      <span class="shared-avatar" title="阿瓜">🦆</span>
+      <span class="shared-avatar" title="阿萱">🐤</span>
+      <span class="shared-avatar" title="阿亭">🐵</span>
+      <span class="shared-avatar" title="茶米">🐶</span>
+    </span>
+    <span class="shared-dot" aria-hidden="true"></span>
+    <span>共享已連線 · 你是 <span class="shared-avatar">🦆</span> <strong>阿瓜</strong></span>`;
+}
+
+function s1_showSharedBar() {
+  const doc = iframeDoc();
+  if (!doc) return;
+  ensureSharedBar(doc);
+  // 先停在頂部，帶出標題＋即將展示的登機證區
+  iframeWin()?.scrollTo({ top: 0, behavior: 'instant' });
+  hideCursor();
+}
+
+function scrollPassIntoView(pass) {
+  if (!pass) return;
+  scrollToEl(pass, { behavior: 'smooth' });
+}
+
+function s1_showBoardingPass() {
+  const doc = iframeDoc();
+  if (!doc) return;
+
+  // 只移動游標到「航班」，不要 .click() 觸發 hash 跳轉
+  const navLink = iframeQ('a[href="#flights"]');
+  if (navLink) {
+    const c = elCenter(navLink);
+    if (c) moveCursor(c.x, c.y);
+  }
+
+  T(() => {
+    const pass = iframeQ('.boarding-pass') || iframeQ('#flight-slider') || doc.getElementById('flights');
+    scrollPassIntoView(pass);
+    const c = elCenter(pass);
+    if (c) moveCursor(c.x, Math.min(Math.max(c.y, 180), 400));
+  }, 180);
+}
+
+function s1_swipeReturnFlight() {
+  const doc = iframeDoc();
+  if (!doc) return;
+
+  // 點「回程」圓點，只做左右滑，不要再垂直捲動（避免跟下一幕行程搶 scroll）
+  const returnDot =
+    doc.querySelector('.flight-dot[data-flight-dot="1"]') ||
+    [...doc.querySelectorAll('.flight-dot')].find((b) => /回/.test(b.textContent || ''));
+
+  if (returnDot) {
+    const c = elCenter(returnDot);
+    if (c) {
+      tapAt(c.x, c.y, () => { returnDot.click(); });
+      return;
+    }
+    returnDot.click();
+    return;
+  }
+
+  const slider = doc.getElementById('flight-slider');
+  if (slider) {
+    const slides = slider.querySelectorAll('.flight-slide');
+    if (slides[1]) {
+      slider.scrollTo({ left: slides[1].offsetLeft, behavior: 'smooth' });
+    }
+  }
+}
+
+function s1_scrollToItinerary() {
+  // 取消前一段尚未完成的 smooth scroll，再穩定捲到行程
+  scrollToken++;
+  const win = iframeWin();
+  if (win) {
+    // 先停住當前慣性／進行中的 smooth
+    win.scrollTo({ top: win.scrollY, behavior: 'instant' });
+  }
+
+  const navLink = iframeQ('a[href="#itinerary"]');
+  if (navLink) {
+    const c = elCenter(navLink);
+    if (c) moveCursor(c.x, c.y); // 不 click hash 連結，避免瀏覽器原生跳轉往上彈
+  }
+
+  T(() => {
+    const el = iframeDoc()?.getElementById('itinerary');
+    scrollToEl(el, { behavior: 'smooth' });
+  }, 120);
+}
+
+function s1_clickDay2() {
+  // 點擊 Day 2 標籤
+  const day2Tab = iframeQ('.day-tab[data-day="2"]') ||
+                  iframeQA('.day-tab')[1];
+  if (day2Tab) {
+    const c = elCenter(day2Tab);
+    if (c) tapAt(c.x, c.y, () => {
+      // 實際點擊
+      day2Tab.click();
+    });
+  }
+}
+
+function s1_tapMapBtn(index) {
+  // 找到目前可見的地圖連結按鈕
+  T(() => {
+    const mapBtns = iframeQA('.slot-link.slot-map, .slot-map');
+    const btn = mapBtns[index];
+    if (!btn) return;
+    const c = elCenter(btn);
+    if (c) tapAt(c.x, c.y);
+  }, 200);
+}
+
+/* ══════════════════════════════════════════════
+   第二幕：留言板
+══════════════════════════════════════════════ */
+function s2_scrollToBoard() {
+  // 一進留言板就強制顯示第二幕字幕
+  forceShowSub(BOARD_SUB_HTML, 1);
+  scrollToSection('board');
+  // 點選 nav 的「留言」
+  T(() => {
+    const navLink = iframeQ('a[href="#board"]');
+    if (navLink) {
+      const c = elCenter(navLink);
+      if (c) moveCursor(c.x, c.y);
+    }
+  }, 400);
+}
+
+function s2_setupBoard() {
+  const doc = iframeDoc();
+  if (!doc) return;
+
+  // 再保險一次：留言板畫面期間字幕必須在
+  forceShowSub(BOARD_SUB_HTML, 1);
+
+  // 顯示 board-wrap（模擬共享已連線狀態）
+  const wrap = doc.querySelector('.board-wrap');
+  if (wrap) wrap.hidden = false;
+
+  const stickerBar = doc.getElementById('board-sticker-bar');
+  if (stickerBar) stickerBar.hidden = false;
+
+  // 注入「共享已連線」狀態欄
+  ensureSharedBar(doc);
+
+  // 預置一則已存在的訊息
+  const boardList = doc.getElementById('board-list');
+  if (boardList) {
+    const existing = doc.createElement('li');
+    existing.className = 'board-item demo-fake';
+    existing.innerHTML = `
+      <div class="board-bubble">
+        <div class="board-who">
+          <span class="board-who-avatar" aria-hidden="true">🐵</span>
+          <span class="board-who-name">阿亭</span>
+          <span class="board-time">昨天</span>
+        </div>
+        <div class="board-body">到囉！我在機場了 ✈️ 大家快來！</div>
+      </div>`;
+    demoFakeNodes.push(existing);
+    boardList.appendChild(existing);
+  }
+}
+
+function s2_startTyping() {
+  const input = iframeQ('#board-input');
+  if (!input) return;
+  // 移動游標到輸入框
+  T(() => {
+    const c = elCenter(input);
+    if (c) tapAt(c.x, c.y, () => {
+      input.focus();
+    });
+  }, 100);
+  // 開始逐字輸入（持續 2.0 秒）
+  T(() => {
+    startTypeInto('#board-input', '@阿瓜 集合啦！準備出發 🍜', 7.3, 2.0);
+  }, 300);
+}
+
+function s2_tapSticker() {
+  const btn = iframeQ('.board-sticker-btn[data-sticker="餓了🍙"]');
+  if (!btn) return;
+  const c = elCenter(btn);
+  if (c) tapAt(c.x, c.y);
+}
+
+function s2_tapSend() {
+  const submitBtn = iframeQ('#board-form button[type="submit"], .board-form .btn-primary');
+  if (!submitBtn) return;
+  const c = elCenter(submitBtn);
+  if (c) tapAt(c.x, c.y, () => {
+    // 清空輸入框並注入假訊息（不走 Supabase）
+    const input = iframeQ('#board-input');
+    if (input) input.value = '';
+  });
+}
+
+function s2_insertNewMessage() {
+  const doc  = iframeDoc();
+  if (!doc) return;
+  const list = doc.getElementById('board-list');
+  if (!list) return;
+
+  const item = doc.createElement('li');
+  item.className = 'board-item is-me demo-fake';
+  item.style.cssText = 'opacity:0;transform:translateY(10px);transition:all .45s cubic-bezier(.34,1.56,.64,1);';
+  item.innerHTML = `
+    <div class="board-bubble">
+      <div class="board-who">
+        <span class="board-who-avatar" aria-hidden="true">🦆</span>
+        <span class="board-who-name">阿瓜</span>
+        <span class="board-time">剛才</span>
+      </div>
+      <div class="board-body">@阿瓜 集合啦！準備出發 🍜 餓了🍙</div>
+    </div>`;
+  demoFakeNodes.push(item);
+  list.appendChild(item);
+  list.scrollTop = list.scrollHeight;
+
+  // 動畫入場
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    item.style.opacity = '1';
+    item.style.transform = 'translateY(0)';
+  }));
+}
+
+/* ══════════════════════════════════════════════
+   第三幕：共享記帳
+══════════════════════════════════════════════ */
+// NT$ 換算提示（浮層）
+let convNode = null;
+
+function s3_scrollToExpense() {
+  const doc = iframeDoc();
+  // 進記帳前先清掉可能殘留的「儲存失敗」
+  const expError = doc?.getElementById('exp-error');
+  if (expError) {
+    expError.hidden = true;
+    expError.textContent = '';
+  }
+  scrollToSection('expense');
+  T(() => {
+    const navLink = iframeQ('a[href="#expense"]');
+    if (navLink) {
+      const c = elCenter(navLink);
+      if (c) moveCursor(c.x, c.y);
+    }
+  }, 400);
+}
+
+function s3_fillItem() {
+  const doc = iframeDoc();
+  if (!doc) return;
+  // 設定示範日期（2026-11-20 嵐山日）
+  const dateEl = doc.getElementById('exp-date');
+  if (dateEl) dateEl.value = '2026-11-20';
+  // 游標移到品項輸入框
+  const itemEl = doc.getElementById('exp-item');
+  if (!itemEl) return;
+  T(() => {
+    const c = elCenter(itemEl);
+    if (c) tapAt(c.x, c.y, () => {
+      itemEl.focus();
+    });
+  }, 100);
+  // 逐字輸入（1.0 秒）
+  T(() => {
+    startTypeInto('#exp-item', '一蘭拉麵', 13.9, 0.9);
+  }, 200);
+}
+
+function s3_selectCurrency() {
+  const doc = iframeDoc();
+  if (!doc) return;
+  const curEl = doc.getElementById('exp-cur');
+  if (!curEl) return;
+  const c = elCenter(curEl);
+  if (c) tapAt(c.x, c.y, () => {
+    curEl.value = 'JPY';
+    curEl.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+function s3_fillAmount() {
+  const amtEl = iframeQ('#exp-amt');
+  if (!amtEl) return;
+  T(() => {
+    const c = elCenter(amtEl);
+    if (c) tapAt(c.x, c.y, () => { amtEl.focus(); });
+  }, 100);
+  // 逐字輸入金額（0.8 秒）
+  T(() => {
+    startTypeInto('#exp-amt', '12400', 15.9, 0.8);
+  }, 200);
+}
+
+function s3_showConvert() {
+  // 在金額輸入框旁邊插入換算標籤
+  const doc = iframeDoc();
+  if (!doc) return;
+  const amtEl = doc.getElementById('exp-amt');
+  if (!amtEl || convNode) return;
+
+  convNode = doc.createElement('span');
+  convNode.className = 'demo-fake';
+  convNode.style.cssText = `
+    display:inline-block;
+    background:rgba(111,143,78,.12);
+    color:#6f8f4e;
+    font-size:11px;font-weight:700;
+    padding:3px 9px;border-radius:8px;
+    margin-left:6px;vertical-align:middle;
+    opacity:0;transition:opacity .4s;
+  `;
+  convNode.textContent = '≈ NT$ 2,640';
+  demoFakeNodes.push(convNode);
+  amtEl.parentNode?.insertBefore(convNode, amtEl.nextSibling);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (convNode) convNode.style.opacity = '1';
+  }));
+}
+
+function s3_tapSubmit() {
+  const doc = iframeDoc();
+  if (!doc) return;
+  const submitBtn = doc.querySelector('#expense-form .btn-primary, #expense-form button[type="submit"]');
+  if (!submitBtn) return;
+
+  // 只模擬點擊成功：不送出真實表單（避免共享模式下打 Supabase 出現「儲存失敗」）
+  const c = elCenter(submitBtn);
+  if (c) {
+    tapAt(c.x, c.y, () => {
+      s3_simulateExpenseSuccess(doc);
+    });
+  } else {
+    s3_simulateExpenseSuccess(doc);
+  }
+}
+
+function s3_simulateExpenseSuccess(doc) {
+  // 清掉任何錯誤提示
+  const errorEl = doc.getElementById('exp-error');
+  if (errorEl) {
+    errorEl.hidden = true;
+    errorEl.textContent = '';
+  }
+
+  // 欄位填滿後清空（看起來像送出成功）
+  const itemEl = doc.getElementById('exp-item');
+  const amtEl  = doc.getElementById('exp-amt');
+  const dateEl = doc.getElementById('exp-date');
+  const catEl  = doc.getElementById('exp-cat');
+  const curEl  = doc.getElementById('exp-cur');
+  if (itemEl) itemEl.value = '一蘭拉麵';
+  if (amtEl)  amtEl.value  = '12400';
+  if (dateEl) dateEl.value = '2026-11-20';
+  if (catEl)  catEl.value  = '餐飲';
+  if (curEl)  curEl.value  = 'JPY';
+
+  s3_insertFakeExpense();
+
+  // 清空表單（模擬送出後）
+  if (itemEl) itemEl.value = '';
+  if (amtEl)  amtEl.value  = '';
+}
+
+function s3_insertFakeExpense() {
+  const doc = iframeDoc();
+  if (!doc) return;
+
+  // 模擬合計更新
+  const totalsEl = doc.getElementById('expense-totals');
+  if (totalsEl) {
+    // 若已有示範合計則更新，否則插入
+    let chip = totalsEl.querySelector('.demo-fake-total');
+    if (!chip) {
+      // 清掉「尚未記錄」空狀態
+      totalsEl.querySelectorAll('.expense-empty').forEach((n) => n.remove());
+      chip = doc.createElement('div');
+      chip.className = 'total-chip demo-fake demo-fake-total';
+      chip.style.cssText = 'opacity:0;transition:opacity .35s';
+      chip.innerHTML = `
+        <span class="total-label">合計</span>
+        <span class="total-value">¥12,400</span>`;
+      demoFakeNodes.push(chip);
+      totalsEl.prepend(chip);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        chip.style.opacity = '1';
+      }));
+    } else {
+      const val = chip.querySelector('.total-value');
+      if (val) val.textContent = '¥12,400';
+    }
+  }
+
+  const list = doc.getElementById('expense-list');
+  if (!list) return;
+
+  // 避免重複插入
+  if (list.querySelector('.demo-fake-expense')) return;
+
+  const item = doc.createElement('li');
+  item.className = 'expense-item demo-fake demo-fake-expense';
+  item.style.cssText = 'opacity:0;transform:translateY(-8px);transition:all .45s cubic-bezier(.34,1.56,.64,1);';
+  item.innerHTML = `
+    <div class="expense-meta">
+      <div class="expense-top">
+        <span class="expense-item-name">一蘭拉麵</span>
+        <span class="expense-amount">¥12,400</span>
+      </div>
+      <div class="expense-sub">
+        <span class="cat-tag" data-cat="餐飲">餐飲</span>
+        <span class="expense-date">2026-11-20</span>
+      </div>
+    </div>`;
+  demoFakeNodes.push(item);
+  list.insertBefore(item, list.firstChild);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    item.style.opacity = '1';
+    item.style.transform = 'translateY(0)';
+  }));
+}
+
+/* ══════════════════════════════════════════════
+   第四幕：四人連線動物狂點賽車
+══════════════════════════════════════════════ */
+let raceTapIv = null;
+let raceFakeProgress = { 阿瓜: 8, 阿萱: 5, 阿亭: 12, 茶米: 3 };
+const RACE_MEMBERS = [
+  { name: '阿瓜', av: '🦆' },
+  { name: '阿萱', av: '🐤' },
+  { name: '阿亭', av: '🐵' },
+  { name: '茶米', av: '🐶' },
+];
+
+function s4_forceRacePanel(doc) {
+  // 不依賴點擊時序：直接切到「動物狂點賽車」真實面板
+  doc.querySelectorAll('.game-subtab').forEach((t) => {
+    const on = t.getAttribute('data-game-tab') === 'race';
+    t.classList.toggle('is-active', on);
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  doc.querySelectorAll('.game-panel').forEach((p) => {
+    const on = p.getAttribute('data-game-panel') === 'race';
+    p.classList.toggle('is-active', on);
+    p.hidden = !on;
+  });
+}
+
+function s4_scrollToGames() {
+  const doc = iframeDoc();
+  if (doc) ensureSharedBar(doc);
+
+  const navLink = iframeQ('a[href="#games"]');
+  if (navLink) {
+    const c = elCenter(navLink);
+    if (c) {
+      tapAt(c.x, c.y, () => {
+        scrollToSection('games');
+        // 提早切到賽車面板，避免只停在「怎麼玩」
+        const d = iframeDoc();
+        if (d) s4_forceRacePanel(d);
+      });
+      return;
+    }
+  }
+  scrollToSection('games');
+  if (doc) s4_forceRacePanel(doc);
+}
+
+function s4_openRaceGameplay() {
+  const doc = iframeDoc();
+  if (!doc) return;
+
+  ensureSharedBar(doc);
+  s4_forceRacePanel(doc);
+
+  // 游標點一下賽車 tab（視覺回饋）
+  const tab = doc.querySelector('.game-subtab[data-game-tab="race"]');
+  if (tab) {
+    const c = elCenter(tab);
+    if (c) tapAt(c.x, c.y);
+  }
+
+  doc.querySelectorAll('.games-hint-personal').forEach((e) => (e.hidden = true));
+  doc.querySelectorAll('.games-hint-shared').forEach((e) => (e.hidden = false));
+
+  // 四人連線 presence：全部亮綠燈
+  const presence = doc.querySelector('[data-presence-for="race"]');
+  if (presence) {
+    presence.innerHTML =
+      RACE_MEMBERS.map(
+        (m) => `
+      <span class="game-presence-chip is-online demo-fake" title="已就位">
+        <span class="game-presence-dot" aria-hidden="true"></span>
+        <span aria-hidden="true">${m.av}</span>
+        <span>${m.name}</span>
+      </span>`
+      ).join('') +
+      `<span class="demo-fake" style="font-size:0.82rem;font-weight:700;color:#2f9e6a;align-self:center;">4/4 已就位</span>`;
+    presence.querySelectorAll('.demo-fake').forEach((n) => demoFakeNodes.push(n));
+  }
+
+  // 隱藏「發起賽車」、先藏加速鍵（倒數後再出現）
+  const startBtn = doc.getElementById('race-start');
+  if (startBtn) startBtn.hidden = true;
+  const tapBtn = doc.getElementById('race-tap');
+  if (tapBtn) tapBtn.hidden = true;
+
+  const status = doc.getElementById('race-status');
+  if (status) {
+    status.hidden = false;
+    status.textContent = '四人已連線！準備倒數…';
+    status.style.fontSize = '1rem';
+    status.style.fontWeight = '700';
+    status.style.textAlign = 'center';
+  }
+
+  // 注入真實 race-* 結構的四人道賽道
+  raceFakeProgress = { 阿瓜: 6, 阿萱: 4, 阿亭: 10, 茶米: 3 };
+  const host = doc.getElementById('race-tracks');
+  if (host) {
+    host.innerHTML = RACE_MEMBERS.map(
+      (m) => `
+      <div class="race-lane demo-fake" data-racer="${m.name}">
+        <div class="race-lane-meta">
+          <span class="race-lane-who"><span aria-hidden="true">${m.av}</span>${m.name}</span>
+          <span class="race-pct demo-pct" data-name="${m.name}">0%</span>
+        </div>
+        <div class="race-track" aria-hidden="true">
+          <span class="race-racer demo-racer" data-name="${m.name}">${m.av}</span>
+          <span class="race-finish"></span>
+        </div>
+      </div>`
+    ).join('');
+    host.querySelectorAll('.demo-fake, .demo-pct, .demo-racer').forEach((n) => demoFakeNodes.push(n));
+  }
+
+  // 等 panel 顯示完成後再量寬度、捲到賽道中央
+  const stage = doc.getElementById('race-stage');
+  if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      paintRaceProgress(doc);
+      if (stage) stage.scrollIntoView({ behavior: 'instant', block: 'center' });
+    });
+  });
+}
+
+function s4_showCountdown() {
+  const doc = iframeDoc();
+  if (!doc) return;
+
+  // 倒數期間再確認賽道在畫面中
+  const stage = doc.getElementById('race-stage');
+  if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  paintRaceProgress(doc);
+
+  const status = doc.getElementById('race-status');
+  const nums = ['3️⃣', '2️⃣', '1️⃣', '🏁 GO!'];
+  nums.forEach((n, i) => {
+    T(() => {
+      if (status) {
+        status.textContent = n;
+        status.style.fontSize = i === 3 ? '1.35rem' : '1.75rem';
+        status.style.fontWeight = '800';
+        status.style.textAlign = 'center';
+      }
+      if (i === 3) {
+        const tapBtn = doc.getElementById('race-tap');
+        if (tapBtn) {
+          tapBtn.hidden = false;
+          const c = elCenter(tapBtn);
+          if (c) moveCursor(c.x, c.y);
+        }
+      }
+    }, i * 260);
+  });
+}
+
+function s4_startRaceTaps() {
+  const doc = iframeDoc();
+  if (!doc) return;
+
+  // 再強制一次面板＋捲動，確保遊玩畫面在正中央
+  s4_forceRacePanel(doc);
+  const stage = doc.getElementById('race-stage');
+  if (stage) stage.scrollIntoView({ behavior: 'instant', block: 'center' });
+
+  const btn = doc.getElementById('race-tap');
+  if (!btn) return;
+  btn.hidden = false;
+
+  const status = doc.getElementById('race-status');
+  if (status) {
+    status.textContent = '狂點中！四人同步衝刺 🏎️';
+    status.style.fontSize = '1rem';
+  }
+
+  // 重新量測按鈕座標（捲動後）
+  const c = elCenter(btn);
+  if (!c) return;
+
+  raceFakeProgress = { 阿瓜: 14, 阿萱: 9, 阿亭: 20, 茶米: 7 };
+  paintRaceProgress(doc);
+
+  let tapCount = 0;
+  if (raceTapIv) clearInterval(raceTapIv);
+
+  raceTapIv = setInterval(() => {
+    if (isPaused) return;
+    tapCount++;
+
+    const latest = elCenter(btn) || c;
+    tapAt(latest.x + (Math.random() - 0.5) * 8, latest.y + (Math.random() - 0.5) * 5, null);
+
+    raceFakeProgress['阿亭'] = Math.min(100, raceFakeProgress['阿亭'] + (Math.random() * 6.0 + 4.0));
+    raceFakeProgress['阿瓜'] = Math.min(96, raceFakeProgress['阿瓜'] + (Math.random() * 5.2 + 3.4));
+    raceFakeProgress['阿萱'] = Math.min(90, raceFakeProgress['阿萱'] + (Math.random() * 4.0 + 2.2));
+    raceFakeProgress['茶米'] = Math.min(88, raceFakeProgress['茶米'] + (Math.random() * 4.2 + 2.0));
+    paintRaceProgress(doc);
+
+    if (tapCount >= 18) {
+      clearInterval(raceTapIv);
+      raceTapIv = null;
+      raceFakeProgress['阿亭'] = 100;
+      paintRaceProgress(doc);
+      if (status) {
+        status.textContent = '🏆 阿亭第一！阿瓜第二 — 茶米買單 💸';
+        status.style.fontSize = '0.95rem';
+      }
+    }
+  }, 140);
+}
+
+function paintRaceProgress(doc) {
+  RACE_MEMBERS.forEach(({ name }) => {
+    const pct = Math.max(0, Math.min(100, raceFakeProgress[name] || 0));
+    const pctEl = doc.querySelector(`.demo-pct[data-name="${name}"]`);
+    const racer = doc.querySelector(`.demo-racer[data-name="${name}"]`);
+    if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
+    if (!racer) return;
+    const track = racer.parentElement;
+    const max = Math.max(0, (track ? track.clientWidth : 280) - 40);
+    // 百分比換算成 px，確保動物真的在賽道上移動
+    racer.style.left = `${Math.max(4, (max * pct) / 100)}px`;
+    racer.style.transition = 'left 0.28s linear';
+  });
+}
+
+/* ══════════════════════════════════════════════
+   第五幕：總結
+══════════════════════════════════════════════ */
+function s5_scrollToTop() {
+  iframeWin()?.scrollTo({ top: 0, behavior: 'smooth' });
+  hideCursor();
+}
+
+function s5_showOverlay() {
+  document.getElementById('summaryOverlay').classList.add('in');
+}
+
+function s5_hideOverlay() {
+  document.getElementById('summaryOverlay').classList.remove('in');
+}
+
+/* ══════════════════════════════════════════════
+   清理（下一輪前）
+══════════════════════════════════════════════ */
+function cleanupAll() {
+  const doc = iframeDoc();
+  if (!doc) return;
+
+  // 移除所有假 DOM 節點
+  demoFakeNodes.forEach(n => {
+    try { n?.parentNode?.removeChild(n); } catch(e) {}
+  });
+  demoFakeNodes = [];
+
+  // 清空賽道與 presence
+  const raceHost = doc.getElementById('race-tracks');
+  if (raceHost) raceHost.innerHTML = '';
+  doc.querySelectorAll('[data-presence-for]').forEach((el) => { el.innerHTML = ''; });
+  const raceStatus = doc.getElementById('race-status');
+  if (raceStatus) {
+    raceStatus.textContent = '準備好就發起賽車吧！';
+    raceStatus.style.fontSize = '';
+    raceStatus.style.fontWeight = '';
+    raceStatus.hidden = false;
+  }
+  const raceStart = doc.getElementById('race-start');
+  if (raceStart) raceStart.hidden = false;
+  doc.querySelectorAll('.games-hint-personal').forEach((e) => (e.hidden = false));
+  doc.querySelectorAll('.games-hint-shared').forEach((e) => (e.hidden = true));
+
+  // 收起 board-wrap
+  const boardWrap = doc.querySelector('.board-wrap');
+  if (boardWrap) boardWrap.hidden = true;
+  const stickerBar = doc.getElementById('board-sticker-bar');
+  if (stickerBar) stickerBar.hidden = true;
+
+  // 清空輸入框
+  const boardInput = doc.getElementById('board-input');
+  if (boardInput) boardInput.value = '';
+  const itemEl = doc.getElementById('exp-item');
+  if (itemEl) itemEl.value = '';
+  const amtEl = doc.getElementById('exp-amt');
+  if (amtEl) amtEl.value = '';
+
+  // 清掉記帳錯誤提示（避免殘留「儲存失敗」）
+  const expError = doc.getElementById('exp-error');
+  if (expError) {
+    expError.hidden = true;
+    expError.textContent = '';
+  }
+
+  // 移除換算提示
+  if (convNode) {
+    try { convNode.parentNode?.removeChild(convNode); } catch(e) {}
+    convNode = null;
+  }
+
+  // 停止賽車計時器
+  if (raceTapIv) { clearInterval(raceTapIv); raceTapIv = null; }
+
+  // 隱藏 ⚡ 按鈕
+  const tapBtn = doc.getElementById('race-tap');
+  if (tapBtn) tapBtn.hidden = true;
+
+  // 收起共享狀態列
+  const sharedBar = doc.getElementById('shared-bar');
+  if (sharedBar) sharedBar.hidden = true;
+
+  // 重設 board-list（移除假訊息）
+  const boardList = doc.getElementById('board-list');
+  if (boardList) {
+    boardList.querySelectorAll('.demo-fake').forEach(n => n.remove());
+  }
+
+  // 重新渲染 expense 清單
+  if (typeof iframeWin()?.__renderExpense === 'function') {
+    iframeWin().__renderExpense();
+  }
+
+  // 滾回頂部
+  iframeWin()?.scrollTo({ top: 0, behavior: 'instant' });
+
+  hideCursor();
+  activeTyping = null;
+}
+
+/* ══════════════════════════════════════════════
+   控制面板
+══════════════════════════════════════════════ */
+function restart() {
+  startTs = null; pauseOff = 0; isPaused = false;
+  subIdx = -1; subToken++; scrollToken++; activeTyping = null;
+  firedSet.clear();
+  document.getElementById('pauseBtn').textContent = '⏸ 暫停';
+  document.getElementById('subBar').classList.remove('in');
+  document.getElementById('subText').innerHTML = '';
+  s5_hideOverlay();
+  hideCursor();
+  clearTimers();
+  if (raceTapIv) { clearInterval(raceTapIv); raceTapIv = null; }
+  cleanupAll();
+}
+
+function togglePause() {
+  isPaused = !isPaused;
+  if (isPaused) {
+    pauseStart = performance.now();
+    document.getElementById('pauseBtn').textContent = '▶ 繼續';
+    if (raceTapIv) { clearInterval(raceTapIv); raceTapIv = null; }
+  } else {
+    pauseOff += performance.now() - pauseStart;
+    document.getElementById('pauseBtn').textContent = '⏸ 暫停';
+  }
+}
+
+function toggleFrame() {
+  const frame  = document.getElementById('phoneFrame');
+  const island = document.getElementById('dynIsland');
+  const hbar   = document.getElementById('homeBar');
+  const hidden = frame.classList.toggle('no-frame');
+  island.style.opacity = hidden ? '0' : '';
+  hbar.style.opacity   = hidden ? '0' : '';
+}
+
+/* ══════════════════════════════════════════════
+   響應式縮放
+══════════════════════════════════════════════ */
+function scalePhone() {
+  const wrap  = document.getElementById('phoneWrapper');
+  const ctrl  = document.getElementById('ctrlPanel');
+  const pH = 844, pW = 390, ctrlH = 80, margin = 14;
+  const avH = window.innerHeight - ctrlH - margin * 2;
+  const avW = window.innerWidth - margin * 2;
+  const scale = Math.min(avH / pH, avW / pW, 1);
+  wrap.style.transform    = `scale(${scale})`;
+  wrap.style.marginBottom = `-${pH * (1 - scale)}px`;
+  ctrl.style.width        = (pW * scale) + 'px';
+  document.getElementById('progRow').style.width = (pW * scale) + 'px';
+}
+window.addEventListener('resize', scalePhone);
+scalePhone();
+
+/* ══════════════════════════════════════════════
+   iframe 載入後啟動
+══════════════════════════════════════════════ */
+const iframe = document.getElementById(IFRAME_ID);
+iframe.addEventListener('load', () => {
+  // 確保頁面滾到頂部
+  try { iframe.contentWindow.scrollTo(0, 0); } catch(e) {}
+  frameReady = true;
+});
+
+// 若 iframe 已快取則直接啟動
+if (iframe.contentDocument?.readyState === 'complete') {
+  frameReady = true;
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

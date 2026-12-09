@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大阪京都露營瘋女18 | 功能示範動畫</title>
+<style>
+/* ═══════════════════════════════════════
+   CSS 變數 & Reset
+═══════════════════════════════════════ */
+:root {
+  --paper:  #FDFBF7;
+  --maple:  #D9534F;
+  --matcha: #4A7C59;
+  --brown:  #3D2B1F;
+  --amber:  #FFD166;
+  --cream:  #F5F0E8;
+  --border: rgba(217,83,79,0.14);
+  --shadow: 0 2px 10px rgba(61,43,31,0.09);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 50% 30%, #2e2820 0%, #100d0a 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: 'PingFang TC','Microsoft JhengHei','Hiragino Sans','Noto Sans TC',sans-serif;
+  overflow: hidden;
+  gap: 0;
+}
+
+/* ═══════════════════════════════════════
+   手機外框
+═══════════════════════════════════════ */
+.phone-wrapper {
+  width: 390px;
+  height: 844px;
+  transform-origin: top center;
+  flex-shrink: 0;
+  position: relative;
+}
+.phone-frame {
+  width: 100%;
+  height: 100%;
+  background: #1c1b1f;
+  border-radius: 50px;
+  border: 2.5px solid #3c3a42;
+  box-shadow:
+    0 0 0 1px #252330,
+    inset 0 0 0 1px #0d0c10,
+    0 40px 100px rgba(0,0,0,0.95),
+    0 10px 24px rgba(0,0,0,0.6);
+  overflow: hidden;
+  position: relative;
+  transition: border-radius .35s, border-color .35s, box-shadow .35s;
+}
+.phone-frame.no-frame {
+  border-radius: 0;
+  border-color: transparent;
+  box-shadow: none;
+}
+.dynamic-island {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 126px;
+  height: 36px;
+  background: #000;
+  border-radius: 20px;
+  z-index: 110;
+  transition: opacity .35s;
+}
+.phone-screen {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  border-radius: 48px;
+  overflow: hidden;
+}
+.phone-frame.no-frame .phone-screen { border-radius: 0; }
+.home-bar {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 130px;
+  height: 5px;
+  background: rgba(0,0,0,0.22);
+  border-radius: 3px;
+  z-index: 110;
+  transition: opacity .35s;
+}
+
+/* ═══════════════════════════════════════
+   貫穿狀態頂欄
+═══════════════════════════════════════ */
+.status-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 58px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 14px 8px;
+  z-index: 55;
+  background: rgba(253,251,247,.9);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+.connected-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(74,124,89,0.1);
+  border: 1px solid rgba(74,124,89,0.3);
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 11px;
+  color: var(--matcha);
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.green-dot {
+  width: 7px; height: 7px;
+  background: #2ecc71;
+  border-radius: 50%;
+  display: inline-block;
+  animation: breathe 2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+@keyframes breathe {
+  0%,100% { opacity:1; transform:scale(1); box-shadow: 0 0 0 0 rgba(46,204,113,.5); }
+  50%      { opacity:.45; transform:scale(.7); box-shadow: 0 0 0 5px rgba(46,204,113,0); }
+}
+.avatars { display:flex; gap:5px; }
+.av-wrap {
+  position: relative;
+  width: 30px; height: 30px;
+  flex-shrink: 0;
+}
+.av-icon {
+  width: 30px; height: 30px;
+  background: rgba(217,83,79,.07);
+  border: 1.5px solid rgba(217,83,79,.2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+}
+.av-online {
+  position: absolute; bottom: 1px; right: 1px;
+  width: 9px; height: 9px;
+  background: #2ecc71;
+  border-radius: 50%;
+  border: 1.5px solid var(--paper);
+}
+.av-wrap.bounce .av-icon { animation: avBounce .65s cubic-bezier(.36,.07,.19,.97); }
+@keyframes avBounce {
+  0%,100%{ transform:translateY(0) scale(1); }
+  30%    { transform:translateY(-9px) scale(1.18); }
+  65%    { transform:translateY(-3px) scale(1.05); }
+}
+.av-bubble {
+  position: absolute;
+  bottom: 32px; right: -6px;
+  background: #2ecc71;
+  color: #fff;
+  font-size: 9px; font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 10px 10px 10px 2px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: scale(0) translateY(6px);
+  transform-origin: bottom right;
+  transition: all .35s cubic-bezier(.34,1.56,.64,1);
+  z-index: 10;
+  pointer-events: none;
+}
+.av-wrap.show-bubble .av-bubble { opacity:1; transform:scale(1) translateY(0); }
+
+/* ═══════════════════════════════════════
+   場景容器
+═══════════════════════════════════════ */
+.scene-container {
+  position: absolute;
+  top: 58px; bottom: 0; left: 0; right: 0;
+  overflow: hidden;
+}
+.scene {
+  position: absolute; inset: 0;
+  opacity: 0;
+  transition: opacity .5s ease;
+  background: var(--paper);
+  overflow: hidden;
+  pointer-events: none;
+}
+.scene.active { opacity:1; pointer-events:auto; }
+
+/* ═══════════════════════════════════════
+   底部導覽列（共用）
+═══════════════════════════════════════ */
+.nav-bar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 60px;
+  display: flex;
+  background: rgba(253,251,247,.97);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border);
+  z-index: 15;
+}
+.nav-item {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 2px;
+  font-size: 9.5px; color: #bbb;
+  transition: all .25s;
+  position: relative; cursor: pointer;
+}
+.nav-item.active { color: var(--maple); font-weight: 700; }
+.nav-item.active::after {
+  content:'';
+  position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+  width:24px; height:2.5px; background:var(--maple); border-radius:2px;
+}
+.nav-icon { font-size:20px; line-height:1; }
+.nav-item.nav-tap { animation: navPulse .25s ease; }
+@keyframes navPulse { 50%{ transform:scale(.9); } }
+
+/* ═══════════════════════════════════════
+   字幕列
+═══════════════════════════════════════ */
+.subtitle-bar {
+  position: absolute;
+  bottom: 70px; left: 10px; right: 10px;
+  z-index: 65;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity .4s, transform .4s cubic-bezier(.34,1.56,.64,1);
+}
+.subtitle-bar.in { opacity:1; transform:translateY(0); }
+.subtitle-inner {
+  background: rgba(12,10,8,.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: 15px;
+  padding: 10px 15px;
+  text-align: center;
+  border: 1px solid rgba(255,255,255,.07);
+}
+.subtitle-text {
+  color: #fff;
+  font-size: 13px; font-weight: 700;
+  line-height: 1.6;
+}
+.hl { color: var(--amber); }
+
+/* ═══════════════════════════════════════
+   第一幕 — 行程手冊
+═══════════════════════════════════════ */
+.s1-scroll {
+  padding: 14px 14px 72px;
+  height: 100%; overflow-y: auto; scrollbar-width: none;
+}
+.s1-scroll::-webkit-scrollbar { display:none; }
+.handbook-header {
+  text-align: center;
+  margin-bottom: 14px;
+  padding: 14px 12px;
+  background: linear-gradient(135deg,rgba(217,83,79,.07),rgba(74,124,89,.07));
+  border-radius: 18px;
+  border: 1px solid var(--border);
+}
+.hb-title {
+  font-size: 18px; font-weight: 900; color: var(--maple);
+  line-height: 1.3;
+  opacity: 0; transform: translateY(14px);
+  transition: all .65s cubic-bezier(.34,1.56,.64,1);
+}
+.hb-title.in { opacity:1; transform:translateY(0); }
+.hb-dates {
+  font-size: 11px; color: var(--matcha);
+  margin-top: 5px; line-height: 1.6;
+  opacity: 0; transform: translateY(10px);
+  transition: all .65s cubic-bezier(.34,1.56,.64,1) .22s;
+}
+.hb-dates.in { opacity:1; transform:translateY(0); }
+.day-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(217,83,79,.12);
+  box-shadow: var(--shadow);
+  opacity: 0; transform: translateX(-22px);
+  transition: all .58s cubic-bezier(.34,1.56,.64,1);
+}
+.day-card.in { opacity:1; transform:translateX(0); }
+.day-label {
+  display: inline-block;
+  font-size: 10.5px; font-weight: 800; color: var(--maple);
+  background: rgba(217,83,79,.1);
+  padding: 2px 10px; border-radius: 20px;
+  margin-bottom: 8px;
+}
+.act-row {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+.act-row + .act-row {
+  border-top: 1px dashed rgba(217,83,79,.1);
+  padding-top: 6px; margin-top: 2px;
+}
+.act-left { display:flex; align-items:center; gap:7px; flex:1; }
+.time-tag { font-size:9.5px; color:#ccc; min-width:36px; }
+.act-name { font-size:12.5px; color:var(--brown); font-weight:600; }
+.map-btn {
+  display: inline-flex; align-items: center; gap:3px;
+  font-size: 10px; font-weight:700; color:var(--matcha);
+  background: rgba(74,124,89,.1);
+  border: 1px solid rgba(74,124,89,.3);
+  border-radius: 20px; padding: 3px 10px;
+  cursor: pointer; transition: all .2s; flex-shrink:0;
+}
+.map-btn.tap {
+  background: var(--matcha); color:#fff;
+  box-shadow: 0 0 14px rgba(74,124,89,.45);
+  transform: scale(.94);
+}
+
+/* ═══════════════════════════════════════
+   第二幕 — 留言板
+═══════════════════════════════════════ */
+.s2-wrap {
+  display:flex; flex-direction:column;
+  height:100%; padding-bottom:60px;
+}
+.s2-header {
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--cream);
+  flex-shrink: 0;
+}
+.s2-header-title { font-size:15px; font-weight:800; color:var(--brown); }
+.s2-msgs {
+  flex:1; padding:10px 12px;
+  overflow-y: auto; scrollbar-width: none;
+  display:flex; flex-direction:column; gap:8px;
+}
+.s2-msgs::-webkit-scrollbar { display:none; }
+.msg-row { display:flex; gap:7px; align-items:flex-end; }
+.msg-row.sent { flex-direction:row-reverse; }
+.msg-av {
+  width:28px; height:28px; border-radius:50%;
+  background:rgba(217,83,79,.07);
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; flex-shrink:0;
+  border: 1px solid rgba(217,83,79,.14);
+}
+.msg-inner { max-width:220px; }
+.msg-sender { font-size:9px; color:#bbb; margin-bottom:2px; font-weight:600; }
+.msg-row.sent .msg-sender { text-align:right; }
+.msg-bubble {
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:12px 12px 12px 4px;
+  padding:7px 10px;
+  font-size:12px; color:var(--brown);
+  line-height:1.45;
+  box-shadow: 0 1px 4px rgba(0,0,0,.05);
+}
+.msg-row.sent .msg-bubble {
+  background: var(--maple); color:#fff;
+  border-radius:12px 12px 4px 12px;
+  border-color:transparent;
+}
+.msg-time { font-size:8.5px; color:#d5d5d5; margin-top:2px; }
+.msg-row.sent .msg-time { text-align:right; }
+.tag { display:inline-block; background:rgba(52,152,219,.16); color:#2980b9; border-radius:4px; padding:0 3px; font-weight:700; }
+.new-msg-row {
+  opacity:0; transform:translateY(16px) scale(.97);
+  transition: all .52s cubic-bezier(.34,1.56,.64,1);
+}
+.new-msg-row.in { opacity:1; transform:translateY(0) scale(1); }
+.s2-stickers {
+  display:flex; gap:6px; padding:6px 12px 4px;
+  overflow-x:auto; scrollbar-width:none;
+  flex-shrink:0;
+  opacity:0; transform:translateY(6px);
+  transition: all .35s ease;
+}
+.s2-stickers.in { opacity:1; transform:translateY(0); }
+.sticker-pill {
+  display:inline-flex; align-items:center;
+  background:#fff; border:1.5px solid var(--border);
+  border-radius:20px; padding:4px 10px;
+  font-size:11px; color:var(--brown); font-weight:600;
+  cursor:pointer; flex-shrink:0; transition:all .2s;
+  white-space:nowrap;
+}
+.sticker-pill.selected {
+  background:rgba(217,83,79,.1);
+  border-color:var(--maple); color:var(--maple);
+  transform:scale(.93);
+}
+.s2-input-area {
+  display:flex; gap:8px;
+  padding:8px 12px 10px;
+  background:var(--cream);
+  border-top:1px solid var(--border);
+  align-items:center; flex-shrink:0;
+}
+.chat-input {
+  flex:1;
+  background:#fff; border:1.5px solid var(--border);
+  border-radius:20px; padding:7px 12px;
+  font-size:12px; color:var(--brown);
+  min-height:34px; font-family:inherit; line-height:1.4;
+  position:relative; word-break:break-all;
+}
+.chat-input::after {
+  content:'|'; color:var(--maple);
+  animation:blink 1s step-end infinite; margin-left:1px;
+}
+.chat-input.no-cursor::after { display:none; }
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+.send-btn {
+  background:var(--maple); color:#fff;
+  border:none; border-radius:20px;
+  padding:7px 16px;
+  font-size:12px; font-weight:700; font-family:inherit;
+  cursor:pointer; flex-shrink:0; transition:all .2s;
+}
+.send-btn.tap { transform:scale(.88); background:#c0392b; }
+
+/* ═══════════════════════════════════════
+   第三幕 — 共享記帳
+═══════════════════════════════════════ */
+.s3-wrap { height:100%; display:flex; flex-direction:column; padding-bottom:60px; }
+.s3-total-bar {
+  padding:10px 14px 11px;
+  background:linear-gradient(135deg,rgba(217,83,79,.09),rgba(74,124,89,.09));
+  border-bottom:1px solid var(--border); flex-shrink:0;
+}
+.s3-total-label { font-size:10px; color:#aaa; margin-bottom:2px; font-weight:600; }
+.s3-total-num {
+  font-size:21px; font-weight:900; color:var(--maple);
+  transition: color .3s;
+}
+.s3-total-num.bump { animation: numBump .4s cubic-bezier(.34,1.56,.64,1); }
+@keyframes numBump { 50%{ transform:scale(1.1); color:#c0392b; } }
+.s3-total-twd { font-size:11px; color:var(--matcha); margin-top:1px; }
+.s3-form {
+  padding:10px 14px 12px;
+  background:#fff; border-bottom:1px solid var(--border); flex-shrink:0;
+}
+.s3-form-label { font-size:10px; color:#aaa; font-weight:700; margin-bottom:5px; margin-top:8px; }
+.s3-form-label:first-child { margin-top:0; }
+.cat-row { display:flex; gap:6px; flex-wrap:wrap; }
+.cat-pill {
+  background:var(--cream); border:1.5px solid var(--border);
+  border-radius:20px; padding:4px 10px;
+  font-size:11px; color:#999; cursor:pointer;
+  transition:all .2s; font-weight:600;
+}
+.cat-pill.sel {
+  background:rgba(217,83,79,.12);
+  border-color:var(--maple); color:var(--maple);
+}
+.amount-row { display:flex; align-items:center; gap:8px; }
+.amount-box {
+  flex:1; background:var(--cream);
+  border:1.5px solid var(--border); border-radius:10px;
+  padding:8px 12px;
+  font-size:17px; font-weight:800; color:var(--brown);
+}
+.convert-badge {
+  font-size:10.5px; color:var(--matcha); font-weight:700;
+  background:rgba(74,124,89,.1); border-radius:8px; padding:4px 8px;
+  opacity:0; transform:translateY(5px) scale(.92);
+  transition:all .45s cubic-bezier(.34,1.56,.64,1);
+}
+.convert-badge.in { opacity:1; transform:translateY(0) scale(1); }
+.payer-row { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+.payer-chip {
+  display:inline-flex; align-items:center; gap:3px;
+  background:rgba(74,124,89,.08); border:1px solid rgba(74,124,89,.25);
+  border-radius:20px; padding:3px 10px;
+  font-size:11px; color:var(--matcha); font-weight:600;
+}
+.split-chip {
+  display:inline-flex; align-items:center; gap:3px;
+  background:rgba(217,83,79,.08); border:1px solid rgba(217,83,79,.2);
+  border-radius:20px; padding:3px 10px;
+  font-size:11px; color:var(--maple); font-weight:600;
+}
+.s3-add-btn {
+  width:100%; background:var(--maple); color:#fff;
+  border:none; border-radius:12px; padding:10px;
+  font-size:13px; font-weight:800; font-family:inherit;
+  cursor:pointer; margin-top:10px; transition:all .2s;
+}
+.s3-add-btn.tap {
+  transform:scale(.96); background:#c0392b;
+  box-shadow:0 4px 20px rgba(217,83,79,.45);
+}
+.s3-list {
+  flex:1; padding:8px 14px; overflow-y:auto; scrollbar-width:none;
+}
+.s3-list::-webkit-scrollbar { display:none; }
+.s3-entry {
+  display:flex; align-items:center;
+  padding:9px 11px; background:#fff;
+  border-radius:13px; margin-bottom:7px;
+  border:1px solid var(--border); gap:9px;
+  box-shadow:var(--shadow);
+  opacity:0; transform:translateY(-12px);
+  transition:all .45s cubic-bezier(.34,1.56,.64,1);
+}
+.s3-entry.in { opacity:1; transform:translateY(0); }
+.s3-entry.new { border-color:var(--maple); background:rgba(217,83,79,.03); }
+.s3-emoji { font-size:19px; }
+.s3-info { flex:1; }
+.s3-name { font-size:11.5px; font-weight:700; color:var(--brown); }
+.s3-meta { font-size:9.5px; color:#bbb; margin-top:1px; }
+.s3-amt { font-size:13px; font-weight:900; color:var(--maple); text-align:right; }
+.s3-twd { font-size:9px; color:#ccc; text-align:right; }
+.s3-amt2 { font-size:13px; font-weight:900; color:var(--maple); text-align:right; }
+.s3-twd2 { font-size:9px; color:#ccc; text-align:right; }
+
+/* ═══════════════════════════════════════
+   第四幕 — 連線賽車遊戲
+═══════════════════════════════════════ */
+.s4-wrap {
+  height:100%; display:flex; flex-direction:column; padding-bottom:60px;
+  background:linear-gradient(180deg,#1a1a2e 0%,#16213e 55%,#0f3460 100%);
+}
+.s4-header {
+  padding:12px 14px 8px;
+  display:flex; align-items:center; justify-content:space-between; flex-shrink:0;
+}
+.s4-title { font-size:15px; font-weight:800; color:#fff; }
+.s4-status {
+  display:inline-flex; align-items:center; gap:5px;
+  background:rgba(46,204,113,.18); border:1px solid rgba(46,204,113,.4);
+  border-radius:20px; padding:3px 10px;
+  font-size:10px; font-weight:700; color:#2ecc71;
+}
+.s4-track-area {
+  flex:1; padding:6px 16px;
+  display:flex; flex-direction:column; gap:12px; justify-content:center;
+}
+.racer-row { display:flex; align-items:center; gap:9px; }
+.racer-av { font-size:21px; min-width:28px; }
+.racer-track {
+  flex:1; height:20px;
+  background:rgba(255,255,255,.1);
+  border-radius:10px; overflow:hidden; position:relative;
+}
+.racer-fill {
+  height:100%; border-radius:10px;
+  transition:width .18s ease-out;
+  display:flex; align-items:center; justify-content:flex-end;
+  padding-right:3px; position:relative;
+}
+.rf-duck   { background:linear-gradient(90deg,#3498db,#74b9ff); }
+.rf-fox    { background:linear-gradient(90deg,#e67e22,#f39c12); }
+.rf-bear   { background:linear-gradient(90deg,#8b5cf6,#a78bfa); }
+.rf-rabbit { background:linear-gradient(90deg,#e84393,#fd79a8); }
+.racer-mini { font-size:11px; animation:racerBob .4s ease-in-out infinite alternate; }
+@keyframes racerBob { from{transform:translateY(-1px)} to{transform:translateY(1px)} }
+.racer-score {
+  font-size:11px; font-weight:800; color:rgba(255,255,255,.7);
+  min-width:28px; text-align:right;
+}
+.racer-row.lead .racer-score { color:#FFD700; }
+.racer-row.lead .racer-av { animation:avGlow .8s ease-in-out infinite alternate; }
+@keyframes avGlow { from{filter:drop-shadow(0 0 3px rgba(255,215,0,.5))} to{filter:drop-shadow(0 0 8px rgba(255,215,0,.9))} }
+.s4-tap-area {
+  padding:10px 14px 12px; flex-shrink:0;
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+}
+.tap-btn {
+  width:100%; height:58px;
+  background:linear-gradient(135deg,#FFD166,#f0a500);
+  border:none; border-radius:20px;
+  font-size:21px; font-weight:900; color:#1a1a2e;
+  cursor:pointer; position:relative; overflow:hidden;
+  transition:transform .08s;
+  box-shadow:0 4px 24px rgba(255,209,102,.4);
+  font-family:inherit;
+}
+.tap-btn.tapping { transform:scale(.95); }
+.ripple {
+  position:absolute; border-radius:50%;
+  background:rgba(255,255,255,.45);
+  transform:scale(0);
+  animation:rippleOut .55s linear;
+  pointer-events:none;
+}
+@keyframes rippleOut { to{transform:scale(4);opacity:0;} }
+.tap-hint { font-size:11px; color:rgba(255,255,255,.45); font-weight:600; }
+
+/* ═══════════════════════════════════════
+   第五幕 — 功能總結
+═══════════════════════════════════════ */
+.s5-wrap {
+  height:100%; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:24px 20px; gap:18px;
+  background:linear-gradient(160deg,#FDFBF7 0%,#F0EAE0 100%);
+}
+.s5-grid { display:grid; grid-template-columns:1fr 1fr; gap:11px; width:100%; }
+.s5-feat {
+  background:#fff; border:1px solid var(--border);
+  border-radius:18px; padding:16px 12px;
+  text-align:center;
+  box-shadow:var(--shadow);
+  opacity:0; transform:scale(.82) translateY(12px);
+  transition:all .55s cubic-bezier(.34,1.56,.64,1);
+}
+.s5-feat.in { opacity:1; transform:scale(1) translateY(0); }
+.s5-feat-icon { font-size:30px; margin-bottom:7px; }
+.s5-feat-name { font-size:11.5px; font-weight:800; color:var(--brown); }
+.s5-feat-desc { font-size:9.5px; color:#aaa; margin-top:3px; }
+.s5-slogan-wrap {
+  text-align:center;
+  opacity:0; transform:scale(.88);
+  transition:all .65s cubic-bezier(.34,1.56,.64,1);
+}
+.s5-slogan-wrap.in { opacity:1; transform:scale(1); }
+.s5-slogan {
+  font-size:17px; font-weight:900; color:var(--maple);
+  line-height:1.5; letter-spacing:.03em;
+  text-shadow:0 0 24px rgba(217,83,79,.28);
+}
+.s5-cta {
+  display:inline-block;
+  background:var(--maple); color:#fff;
+  font-size:11px; font-weight:700;
+  padding:5px 14px; border-radius:20px;
+  margin-top:8px;
+  box-shadow:0 4px 16px rgba(217,83,79,.35);
+}
+.s5-url { font-size:9px; color:#ccc; margin-top:5px; letter-spacing:.03em; }
+
+/* ═══════════════════════════════════════
+   控制面板
+═══════════════════════════════════════ */
+.controls-panel {
+  display:flex; flex-direction:column; align-items:center;
+  gap:9px; margin-top:12px; flex-shrink:0;
+}
+.ctrl-row { display:flex; gap:8px; }
+.ctrl-btn {
+  background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.18);
+  color:rgba(255,255,255,.85);
+  border-radius:20px; padding:6px 15px;
+  font-size:11.5px; cursor:pointer;
+  transition:all .2s; font-family:inherit; font-weight:600;
+}
+.ctrl-btn:hover { background:rgba(255,255,255,.2); color:#fff; }
+.prog-row { display:flex; align-items:center; gap:9px; }
+.prog-track {
+  flex:1; height:3px;
+  background:rgba(255,255,255,.15);
+  border-radius:2px; overflow:visible; position:relative;
+}
+.prog-fill {
+  height:100%; background:var(--maple); border-radius:2px;
+  width:0%; transition:width .1s linear; position:relative;
+}
+.prog-fill::after {
+  content:''; position:absolute; right:-5px; top:-4.5px;
+  width:11px; height:11px; background:#fff;
+  border-radius:50%; border:2px solid var(--maple);
+}
+.timer-txt {
+  font-size:11px; color:rgba(255,255,255,.45);
+  min-width:28px; text-align:right; font-variant-numeric:tabular-nums;
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ 手機外框 ══════════════ -->
+<div class="phone-wrapper" id="phoneWrapper">
+  <div class="phone-frame" id="phoneFrame">
+    <div class="dynamic-island" id="dynIsland"></div>
+
+    <div class="phone-screen">
+
+      <!-- ── 貫穿狀態頂欄 ── -->
+      <div class="status-bar">
+        <div class="connected-badge">
+          <span class="green-dot"></span>共享已連線
+        </div>
+        <div class="avatars">
+          <div class="av-wrap" id="av-duck">
+            <div class="av-icon">🦆</div><div class="av-online"></div>
+            <div class="av-bubble">收到！👌</div>
+          </div>
+          <div class="av-wrap" id="av-fox">
+            <div class="av-icon">🦊</div><div class="av-online"></div>
+            <div class="av-bubble">收到！👌</div>
+          </div>
+          <div class="av-wrap" id="av-bear">
+            <div class="av-icon">🐻</div><div class="av-online"></div>
+            <div class="av-bubble">收到！👌</div>
+          </div>
+          <div class="av-wrap" id="av-rabbit">
+            <div class="av-icon">🐰</div><div class="av-online"></div>
+            <div class="av-bubble">好好玩🎉</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ 場景容器 ══ -->
+      <div class="scene-container">
+
+        <!-- ───── 第一幕：行程 ───── -->
+        <div class="scene" id="scene-1">
+          <div class="s1-scroll">
+            <div class="handbook-header">
+              <div class="hb-title" id="s1-title">大阪京都露營瘋女18</div>
+              <div class="hb-dates" id="s1-dates">秋日紅葉・海之京都・難波夜遊<br>✈️ 2026 / 11 / 19 – 11 / 24</div>
+            </div>
+
+            <div class="day-card" id="s1-c1">
+              <div class="day-label">Day 2 · 11/20 嵐山</div>
+              <div class="act-row">
+                <div class="act-left"><span class="time-tag">09:00</span><span class="act-name">🍁 嵐山渡月橋賞楓</span></div>
+                <div class="map-btn" id="s1-m1">📍 地圖</div>
+              </div>
+              <div class="act-row">
+                <div class="act-left"><span class="time-tag">17:30</span><span class="act-name">🌙 清水寺夜楓</span></div>
+                <div class="map-btn" id="s1-m2">📍 地圖</div>
+              </div>
+            </div>
+
+            <div class="day-card" id="s1-c2">
+              <div class="day-label">Day 3 · 11/21 京都</div>
+              <div class="act-row">
+                <div class="act-left"><span class="time-tag">10:00</span><span class="act-name">⛩️ 伏見稻荷大社</span></div>
+                <div class="map-btn" id="s1-m3">📍 地圖</div>
+              </div>
+              <div class="act-row">
+                <div class="act-left"><span class="time-tag">19:00</span><span class="act-name">🍜 錦市場夜食</span></div>
+                <div class="map-btn" id="s1-m4">📍 地圖</div>
+              </div>
+            </div>
+
+            <div class="day-card" id="s1-c3">
+              <div class="day-label">Day 4 · 11/22 大阪</div>
+              <div class="act-row">
+                <div class="act-left"><span class="time-tag">11:00</span><span class="act-name">🦀 黑門市場海鮮</span></div>
+                <div class="map-btn" id="s1-m5">📍 地圖</div>
+              </div>
+              <div class="act-row">
+                <div class="act-left"><span class="time-tag">20:00</span><span class="act-name">🌃 道頓堀夜遊</span></div>
+                <div class="map-btn" id="s1-m6">📍 地圖</div>
+              </div>
+            </div>
+          </div>
+          <div class="nav-bar">
+            <div class="nav-item active"><span class="nav-icon">🗺️</span>行程</div>
+            <div class="nav-item"><span class="nav-icon">💬</span>留言</div>
+            <div class="nav-item"><span class="nav-icon">💰</span>記帳</div>
+            <div class="nav-item"><span class="nav-icon">🎮</span>遊戲</div>
+          </div>
+        </div>
+
+        <!-- ───── 第二幕：留言板 ───── -->
+        <div class="scene" id="scene-2">
+          <div class="s2-wrap">
+            <div class="s2-header"><div class="s2-header-title">💬 旅伴留言板</div></div>
+            <div class="s2-msgs" id="s2-msgs">
+              <div class="msg-row">
+                <div class="msg-av">🦆</div>
+                <div class="msg-inner">
+                  <div class="msg-sender">鴨子</div>
+                  <div class="msg-bubble">大家好！行李都收好了嗎？✈️</div>
+                  <div class="msg-time">09:30</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="msg-av">🐰</div>
+                <div class="msg-inner">
+                  <div class="msg-sender">兔兔</div>
+                  <div class="msg-bubble">好了好了！超期待 🌸</div>
+                  <div class="msg-time">09:32</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="msg-av">🦊</div>
+                <div class="msg-inner">
+                  <div class="msg-sender">狐狸</div>
+                  <div class="msg-bubble">我也準備好了 😆 一蘭拉麵先預約了！</div>
+                  <div class="msg-time">09:45</div>
+                </div>
+              </div>
+              <!-- 新動態訊息（送出動畫） -->
+              <div class="msg-row sent new-msg-row" id="s2-new-msg">
+                <div class="msg-av">🐻</div>
+                <div class="msg-inner">
+                  <div class="msg-sender">熊熊（你）</div>
+                  <div class="msg-bubble"><span class="tag">@狐狸</span> <span class="tag">@熊熊</span> 集合啦！準備出發吃一蘭 🍜</div>
+                  <div class="msg-time">10:15</div>
+                </div>
+              </div>
+            </div>
+            <!-- 貼圖列 -->
+            <div class="s2-stickers" id="s2-stickers">
+              <div class="sticker-pill" id="s2-sk-hungry">餓了🍙</div>
+              <div class="sticker-pill">困了😴</div>
+              <div class="sticker-pill">好好玩🎉</div>
+              <div class="sticker-pill">超期待💃</div>
+              <div class="sticker-pill">好貴😭</div>
+            </div>
+            <!-- 輸入列 -->
+            <div class="s2-input-area">
+              <div class="chat-input" id="s2-input"></div>
+              <button class="send-btn" id="s2-send">送出</button>
+            </div>
+          </div>
+          <div class="nav-bar">
+            <div class="nav-item"><span class="nav-icon">🗺️</span>行程</div>
+            <div class="nav-item active"><span class="nav-icon">💬</span>留言</div>
+            <div class="nav-item"><span class="nav-icon">💰</span>記帳</div>
+            <div class="nav-item"><span class="nav-icon">🎮</span>遊戲</div>
+          </div>
+        </div>
+
+        <!-- ───── 第三幕：共享記帳 ───── -->
+        <div class="scene" id="scene-3">
+          <div class="s3-wrap">
+            <div class="s3-total-bar">
+              <div class="s3-total-label">本次旅遊總支出</div>
+              <div class="s3-total-num" id="s3-total">¥ 24,800</div>
+              <div class="s3-total-twd" id="s3-twd">≈ NT$ 5,290</div>
+            </div>
+            <div class="s3-form">
+              <div class="s3-form-label">費用分類</div>
+              <div class="cat-row">
+                <div class="cat-pill sel" id="s3-cat-food">🍙 餐飲</div>
+                <div class="cat-pill" id="s3-cat-shop">🏪 購物</div>
+                <div class="cat-pill" id="s3-cat-trans">🚃 交通</div>
+                <div class="cat-pill" id="s3-cat-tick">🎫 票券</div>
+              </div>
+              <div class="s3-form-label">金額</div>
+              <div class="amount-row">
+                <div class="amount-box" id="s3-amt">¥ 12,400</div>
+                <div class="convert-badge" id="s3-conv">≈ NT$ 2,640</div>
+              </div>
+              <div class="s3-form-label">付款方式</div>
+              <div class="payer-row">
+                <div class="payer-chip">🦆 鴨子先付</div>
+                <div class="split-chip">÷ 4人平分</div>
+              </div>
+              <button class="s3-add-btn" id="s3-add">＋ 新增一筆</button>
+            </div>
+            <div class="s3-list" id="s3-list">
+              <div class="s3-entry in">
+                <div class="s3-emoji">☕</div>
+                <div class="s3-info"><div class="s3-name">星巴克咖啡</div><div class="s3-meta">🦊 狐狸付・4人平分</div></div>
+                <div><div class="s3-amt2">¥2,400</div><div class="s3-twd2">≈NT$511</div></div>
+              </div>
+              <div class="s3-entry in">
+                <div class="s3-emoji">🎫</div>
+                <div class="s3-info"><div class="s3-name">清水寺入場票</div><div class="s3-meta">🐻 熊熊付・4人平分</div></div>
+                <div><div class="s3-amt2">¥4,000</div><div class="s3-twd2">≈NT$851</div></div>
+              </div>
+              <div class="s3-entry in">
+                <div class="s3-emoji">🚃</div>
+                <div class="s3-info"><div class="s3-name">JR Pass 交通</div><div class="s3-meta">🐰 兔兔付・4人平分</div></div>
+                <div><div class="s3-amt2">¥18,400</div><div class="s3-twd2">≈NT$3,920</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="nav-bar">
+            <div class="nav-item"><span class="nav-icon">🗺️</span>行程</div>
+            <div class="nav-item"><span class="nav-icon">💬</span>留言</div>
+            <div class="nav-item active"><span class="nav-icon">💰</span>記帳</div>
+            <div class="nav-item"><span class="nav-icon">🎮</span>遊戲</div>
+          </div>
+        </div>
+
+        <!-- ───── 第四幕：連線遊戲 ───── -->
+        <div class="scene" id="scene-4">
+          <div class="s4-wrap">
+            <div class="s4-header">
+              <div class="s4-title">🏎 動物狂點賽車</div>
+              <div class="s4-status"><span class="green-dot"></span>4/4 已就位</div>
+            </div>
+            <div class="s4-track-area">
+              <div class="racer-row" id="r-duck">
+                <div class="racer-av">🦆</div>
+                <div class="racer-track">
+                  <div class="racer-fill rf-duck" id="f-duck" style="width:35%">
+                    <span class="racer-mini">🦆</span>
+                  </div>
+                </div>
+                <div class="racer-score" id="sc-duck">35</div>
+              </div>
+              <div class="racer-row" id="r-fox">
+                <div class="racer-av">🦊</div>
+                <div class="racer-track">
+                  <div class="racer-fill rf-fox" id="f-fox" style="width:28%">
+                    <span class="racer-mini">🦊</span>
+                  </div>
+                </div>
+                <div class="racer-score" id="sc-fox">28</div>
+              </div>
+              <div class="racer-row lead" id="r-bear">
+                <div class="racer-av">🐻</div>
+                <div class="racer-track">
+                  <div class="racer-fill rf-bear" id="f-bear" style="width:50%">
+                    <span class="racer-mini">👑🐻</span>
+                  </div>
+                </div>
+                <div class="racer-score" id="sc-bear">50</div>
+              </div>
+              <div class="racer-row" id="r-rabbit">
+                <div class="racer-av">🐰</div>
+                <div class="racer-track">
+                  <div class="racer-fill rf-rabbit" id="f-rabbit" style="width:22%">
+                    <span class="racer-mini">🐰</span>
+                  </div>
+                </div>
+                <div class="racer-score" id="sc-rabbit">22</div>
+              </div>
+            </div>
+            <div class="s4-tap-area">
+              <button class="tap-btn" id="tap-btn" onclick="manualTap(event)">⚡ 狂點加速！</button>
+              <div class="tap-hint">猛點按鈕讓你的動物衝向終點線！</div>
+            </div>
+          </div>
+          <div class="nav-bar">
+            <div class="nav-item"><span class="nav-icon">🗺️</span>行程</div>
+            <div class="nav-item"><span class="nav-icon">💬</span>留言</div>
+            <div class="nav-item"><span class="nav-icon">💰</span>記帳</div>
+            <div class="nav-item active"><span class="nav-icon">🎮</span>遊戲</div>
+          </div>
+        </div>
+
+        <!-- ───── 第五幕：功能總結 ───── -->
+        <div class="scene" id="scene-5">
+          <div class="s5-wrap">
+            <div class="s5-grid">
+              <div class="s5-feat" id="s5-f1">
+                <div class="s5-feat-icon">🗺️</div>
+                <div class="s5-feat-name">行程地圖</div>
+                <div class="s5-feat-desc">一鍵導航</div>
+              </div>
+              <div class="s5-feat" id="s5-f2">
+                <div class="s5-feat-icon">💬</div>
+                <div class="s5-feat-name">Tag 留言</div>
+                <div class="s5-feat-desc">即時呼叫旅伴</div>
+              </div>
+              <div class="s5-feat" id="s5-f3">
+                <div class="s5-feat-icon">💰</div>
+                <div class="s5-feat-name">共享記帳</div>
+                <div class="s5-feat-desc">日幣自動換算</div>
+              </div>
+              <div class="s5-feat" id="s5-f4">
+                <div class="s5-feat-icon">🎮</div>
+                <div class="s5-feat-name">連線遊戲</div>
+                <div class="s5-feat-desc">排隊不無聊</div>
+              </div>
+            </div>
+            <div class="s5-slogan-wrap" id="s5-slogan">
+              <div class="s5-slogan">免下載 App<br>一條連結全團同步！</div>
+              <div class="s5-cta">🔗 傳連結給你的旅伴</div>
+              <div class="s5-url">foreverhomboy40442-png.github.io/osakatrip2026</div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /scene-container -->
+
+      <!-- 字幕列 -->
+      <div class="subtitle-bar" id="sub-bar">
+        <div class="subtitle-inner">
+          <div class="subtitle-text" id="sub-text"></div>
+        </div>
+      </div>
+
+      <!-- Home 橫條 -->
+      <div class="home-bar" id="homeBar"></div>
+
+    </div><!-- /phone-screen -->
+  </div><!-- /phone-frame -->
+</div><!-- /phone-wrapper -->
+
+<!-- 控制面板 -->
+<div class="controls-panel" id="ctrlPanel">
+  <div class="ctrl-row">
+    <button class="ctrl-btn" onclick="restart()">↺ 重新播放</button>
+    <button class="ctrl-btn" id="pauseBtn" onclick="togglePause()">⏸ 暫停</button>
+    <button class="ctrl-btn" onclick="toggleFrame()">📱 隱藏外框</button>
+  </div>
+  <div class="prog-row" id="progRow">
+    <div class="prog-track">
+      <div class="prog-fill" id="progFill"></div>
+    </div>
+    <div class="timer-txt" id="timerTxt">0s</div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   動畫時間軸控制器
+═══════════════════════════════════════════ */
+const TOTAL_MS = 30000;
+
+let startTs    = null;
+let pauseOff   = 0;
+let isPaused   = false;
+let pauseStart = 0;
+let activeIdx  = -1;
+let timers     = [];
+let gameIv     = null;
+
+// 賽車狀態
+const race = {
+  duck:   35,
+  fox:    28,
+  bear:   50,
+  rabbit: 22,
+};
+
+/* 字幕資料 */
+const SUBS = [
+  { s:0.5,  e:6,   html:'出國旅遊不用再翻群組記事本！<span class="hl">每日行程</span>＋<span class="hl">一鍵導航</span>全收錄' },
+  { s:6.5,  e:13,  html:'即時共享留言板，直接 <span class="hl">Tag 旅伴</span>＋<span class="hl">趣味貼圖</span>一秒呼叫' },
+  { s:13.5, e:20,  html:'多人共享記帳<span class="hl">即時同步</span>，<span class="hl">日幣自動換算台幣</span>超省心' },
+  { s:20.5, e:26,  html:'排隊等餐廳不無聊！內建<span class="hl">四人連線</span>小遊戲決定<span class="hl">誰買單</span>' },
+  { s:26.5, e:30,  html:'<span class="hl">免下載</span>、離線也能看，快把連結傳給你的<span class="hl">旅伴</span>吧！' },
+];
+
+const SCENES = [
+  { id:'scene-1', s:0,  e:6  },
+  { id:'scene-2', s:6,  e:13 },
+  { id:'scene-3', s:13, e:20 },
+  { id:'scene-4', s:20, e:26 },
+  { id:'scene-5', s:26, e:30 },
+];
+
+/* ── 主循環 ── */
+function loop(ts) {
+  if (!startTs) startTs = ts;
+  requestAnimationFrame(loop);
+  if (isPaused) return;
+
+  const ms  = (ts - startTs - pauseOff) % TOTAL_MS;
+  const sec = ms / 1000;
+
+  updateProgress(ms);
+  updateSubtitles(sec);
+  updateScenes(sec);
+}
+
+/* ── 進度條 ── */
+function updateProgress(ms) {
+  document.getElementById('progFill').style.width = (ms / TOTAL_MS * 100) + '%';
+  document.getElementById('timerTxt').textContent  = Math.floor(ms / 1000) + 's';
+}
+
+/* ── 字幕 ── */
+let subIdx = -1;
+function updateSubtitles(sec) {
+  const idx = SUBS.findIndex(s => sec >= s.s && sec < s.e);
+  if (idx === subIdx) return;
+  const bar  = document.getElementById('sub-bar');
+  const text = document.getElementById('sub-text');
+  bar.classList.remove('in');
+  const html = idx >= 0 ? SUBS[idx].html : '';
+  setTimeout(() => {
+    text.innerHTML = html;
+    if (idx >= 0) bar.classList.add('in');
+  }, subIdx === -1 ? 0 : 320);
+  subIdx = idx;
+}
+
+/* ── 場景切換 ── */
+function updateScenes(sec) {
+  const idx = SCENES.findIndex(sc => sec >= sc.s && sec < sc.e);
+  if (idx === activeIdx) return;
+
+  SCENES.forEach(sc => document.getElementById(sc.id).classList.remove('active'));
+  clearTimers();
+  if (idx !== 3 && gameIv) { clearInterval(gameIv); gameIv = null; }
+
+  if (idx >= 0) {
+    document.getElementById(SCENES[idx].id).classList.add('active');
+    initScene(idx);
+  }
+  activeIdx = idx;
+}
+
+/* ── 計時器輔助 ── */
+function T(fn, ms) { const id = setTimeout(fn, ms); timers.push(id); }
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+function add(id, cls) { document.getElementById(id)?.classList.add(cls); }
+function rem(id, cls) { document.getElementById(id)?.classList.remove(cls); }
+
+/* ════════════════════════════════════════
+   第一幕 — 行程卡片動畫
+════════════════════════════════════════ */
+function initScene1() {
+  ['s1-title','s1-dates','s1-c1','s1-c2','s1-c3'].forEach(id => rem(id,'in'));
+  ['s1-m1','s1-m2','s1-m3','s1-m4','s1-m5','s1-m6'].forEach(id => rem(id,'tap'));
+
+  T(() => add('s1-title','in'), 120);
+  T(() => add('s1-dates','in'), 420);
+  T(() => add('s1-c1','in'),   780);
+  T(() => add('s1-c2','in'),  1150);
+  T(() => add('s1-c3','in'),  1500);
+
+  // 地圖按鈕輕點動畫
+  T(() => { add('s1-m1','tap'); T(() => rem('s1-m1','tap'), 420); }, 2700);
+  T(() => { add('s1-m3','tap'); T(() => rem('s1-m3','tap'), 420); }, 3400);
+  T(() => { add('s1-m5','tap'); T(() => rem('s1-m5','tap'), 420); }, 4100);
+  T(() => { add('s1-m2','tap'); T(() => rem('s1-m2','tap'), 420); }, 4800);
+}
+
+/* ════════════════════════════════════════
+   第二幕 — 留言板打字 & 氣泡
+════════════════════════════════════════ */
+function initScene2() {
+  const msgEl    = document.getElementById('s2-new-msg');
+  const inputEl  = document.getElementById('s2-input');
+  const stickers = document.getElementById('s2-stickers');
+  const skHungry = document.getElementById('s2-sk-hungry');
+  const sendBtn  = document.getElementById('s2-send');
+
+  msgEl.classList.remove('in');
+  stickers.classList.remove('in');
+  skHungry.classList.remove('selected');
+  inputEl.textContent = '';
+  inputEl.classList.remove('no-cursor');
+  sendBtn.classList.remove('tap');
+  ['av-fox','av-bear'].forEach(id => document.getElementById(id).classList.remove('bounce','show-bubble'));
+
+  // 顯示貼圖列
+  T(() => stickers.classList.add('in'), 400);
+
+  // 打字動畫
+  const TEXT = '@狐狸 @熊熊 集合啦！準備出發吃一蘭 🍜';
+  const CHAR_MS = 62;
+  const TYPING_START = 900;
+
+  function typeAt(i) {
+    inputEl.textContent = TEXT.slice(0, i);
+    if (i < TEXT.length) T(() => typeAt(i + 1), CHAR_MS);
+  }
+  T(() => typeAt(0), TYPING_START);
+
+  const DONE = TYPING_START + TEXT.length * CHAR_MS;
+
+  // 貼圖點擊
+  T(() => skHungry.classList.add('selected'), DONE + 250);
+
+  // 送出按鈕
+  T(() => {
+    sendBtn.classList.add('tap');
+    inputEl.classList.add('no-cursor');
+    inputEl.textContent = '';
+  }, DONE + 650);
+  T(() => sendBtn.classList.remove('tap'), DONE + 950);
+
+  // 新訊息出現
+  T(() => msgEl.classList.add('in'), DONE + 1050);
+
+  // 頭像氣泡（狐狸）
+  T(() => {
+    const el = document.getElementById('av-fox');
+    el.classList.add('bounce','show-bubble');
+    T(() => el.classList.remove('bounce'), 650);
+    T(() => el.classList.remove('show-bubble'), 2400);
+  }, DONE + 1800);
+
+  // 頭像氣泡（熊熊）
+  T(() => {
+    const el = document.getElementById('av-bear');
+    el.classList.add('bounce','show-bubble');
+    T(() => el.classList.remove('bounce'), 650);
+    T(() => el.classList.remove('show-bubble'), 1900);
+  }, DONE + 2300);
+}
+
+/* ════════════════════════════════════════
+   第三幕 — 共享記帳
+════════════════════════════════════════ */
+function initScene3() {
+  const convEl  = document.getElementById('s3-conv');
+  const addBtn  = document.getElementById('s3-add');
+  const totalEl = document.getElementById('s3-total');
+  const twdEl   = document.getElementById('s3-twd');
+
+  document.getElementById('s3-new-item')?.remove();
+  convEl.classList.remove('in');
+  addBtn.classList.remove('tap');
+  totalEl.textContent = '¥ 24,800';
+  twdEl.textContent   = '≈ NT$ 5,290';
+
+  // 顯示換算標籤
+  T(() => convEl.classList.add('in'), 1100);
+
+  // 點擊新增按鈕
+  T(() => addBtn.classList.add('tap'), 3400);
+  T(() => addBtn.classList.remove('tap'), 3800);
+
+  // 新增帳目 + 更新總計
+  T(() => {
+    const item = document.createElement('div');
+    item.className = 's3-entry new';
+    item.id = 's3-new-item';
+    item.innerHTML = `
+      <div class="s3-emoji">🍜</div>
+      <div class="s3-info"><div class="s3-name">一蘭拉麵</div><div class="s3-meta">🦆 鴨子付・4人平分</div></div>
+      <div><div class="s3-amt2">¥12,400</div><div class="s3-twd2">≈NT$2,640</div></div>`;
+    const list = document.getElementById('s3-list');
+    list.insertBefore(item, list.firstChild);
+    requestAnimationFrame(() => requestAnimationFrame(() => item.classList.add('in')));
+
+    animNum(totalEl, 24800, 37200, '¥ ', '', 950, true);
+    animNum(twdEl,    5290,  7930, '≈ NT$ ', '', 950, false);
+  }, 3900);
+}
+
+function animNum(el, from, to, pre, suf, dur, bump) {
+  const t0 = performance.now();
+  function step(now) {
+    const p   = Math.min((now - t0) / dur, 1);
+    const val = Math.round(from + (to - from) * (1 - Math.pow(1-p, 3)));
+    el.textContent = pre + val.toLocaleString() + suf;
+    if (p < 1) requestAnimationFrame(step);
+    else if (bump) { el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 450); }
+  }
+  requestAnimationFrame(step);
+}
+
+/* ════════════════════════════════════════
+   第四幕 — 賽車遊戲
+════════════════════════════════════════ */
+function initScene4() {
+  race.duck   = 35;
+  race.fox    = 28;
+  race.bear   = 50;
+  race.rabbit = 22;
+  renderRace();
+
+  if (gameIv) clearInterval(gameIv);
+  gameIv = setInterval(() => {
+    if (isPaused) return;
+    race.bear   = Math.min(93, race.bear   + (Math.random() * 3.2 + 1.8));
+    race.duck   = Math.min(90, race.duck   + (Math.random() * 2.0 + 1.0));
+    race.fox    = Math.min(90, race.fox    + (Math.random() * 1.6 + 0.5));
+    race.rabbit = Math.min(90, race.rabbit + (Math.random() * 2.2 + 0.4));
+    renderRace();
+
+    const btn = document.getElementById('tap-btn');
+    if (btn) {
+      btn.classList.add('tapping');
+      setTimeout(() => btn.classList.remove('tapping'), 85);
+      addRipple(btn);
+    }
+  }, 220);
+}
+
+function renderRace() {
+  const names = ['duck','fox','bear','rabbit'];
+  const max   = Math.max(...names.map(n => race[n]));
+  names.forEach(n => {
+    const fill  = document.getElementById('f-' + n);
+    const score = document.getElementById('sc-' + n);
+    const row   = document.getElementById('r-' + n);
+    if (fill)  fill.style.width   = Math.min(race[n], 93) + '%';
+    if (score) score.textContent  = Math.round(race[n]);
+    if (row)   row.classList.toggle('lead', race[n] >= max - 1);
+  });
+}
+
+function addRipple(btn) {
+  const r    = document.createElement('span');
+  r.className = 'ripple';
+  const sz   = btn.offsetWidth;
+  const x    = Math.random() * sz;
+  const y    = Math.random() * btn.offsetHeight;
+  r.style.cssText = `width:${sz}px;height:${sz}px;left:${x-sz/2}px;top:${y-sz/2}px;`;
+  btn.appendChild(r);
+  setTimeout(() => r.remove(), 580);
+}
+
+function manualTap(e) {
+  const btn  = document.getElementById('tap-btn');
+  const rect = btn.getBoundingClientRect();
+  const r    = document.createElement('span');
+  r.className = 'ripple';
+  const sz   = btn.offsetWidth;
+  const x    = (e.clientX - rect.left) || sz / 2;
+  const y    = (e.clientY - rect.top)  || btn.offsetHeight / 2;
+  r.style.cssText = `width:${sz}px;height:${sz}px;left:${x-sz/2}px;top:${y-sz/2}px;`;
+  btn.appendChild(r);
+  setTimeout(() => r.remove(), 580);
+  race.bear = Math.min(93, race.bear + 4);
+  renderRace();
+}
+
+/* ════════════════════════════════════════
+   第五幕 — 功能總結
+════════════════════════════════════════ */
+function initScene5() {
+  ['s5-f1','s5-f2','s5-f3','s5-f4','s5-slogan'].forEach(id => rem(id,'in'));
+  T(() => add('s5-f1','in'),     280);
+  T(() => add('s5-f2','in'),     580);
+  T(() => add('s5-f3','in'),     880);
+  T(() => add('s5-f4','in'),    1180);
+  T(() => add('s5-slogan','in'),1750);
+}
+
+/* ── 場景初始化調度 ── */
+function initScene(idx) {
+  if (idx !== 3 && gameIv) { clearInterval(gameIv); gameIv = null; }
+  [initScene1, initScene2, initScene3, initScene4, initScene5][idx]?.();
+}
+
+/* ════════════════════════════════════════
+   控制面板
+════════════════════════════════════════ */
+function restart() {
+  startTs = null; pauseOff = 0; isPaused = false;
+  activeIdx = -1; subIdx = -1;
+  document.getElementById('pauseBtn').textContent = '⏸ 暫停';
+  SCENES.forEach(sc => document.getElementById(sc.id).classList.remove('active'));
+  document.getElementById('sub-bar').classList.remove('in');
+  clearTimers();
+  if (gameIv) { clearInterval(gameIv); gameIv = null; }
+}
+
+function togglePause() {
+  isPaused = !isPaused;
+  if (isPaused) {
+    pauseStart = performance.now();
+    document.getElementById('pauseBtn').textContent = '▶ 繼續';
+  } else {
+    pauseOff += performance.now() - pauseStart;
+    document.getElementById('pauseBtn').textContent = '⏸ 暫停';
+  }
+}
+
+function toggleFrame() {
+  const frame  = document.getElementById('phoneFrame');
+  const island = document.getElementById('dynIsland');
+  const hbar   = document.getElementById('homeBar');
+  const hidden = frame.classList.toggle('no-frame');
+  island.style.opacity = hidden ? '0' : '';
+  hbar.style.opacity   = hidden ? '0' : '';
+}
+
+/* ════════════════════════════════════════
+   響應式縮放
+════════════════════════════════════════ */
+function scalePhone() {
+  const wrap   = document.getElementById('phoneWrapper');
+  const ctrl   = document.getElementById('ctrlPanel');
+  const pH     = 844, pW = 390;
+  const ctrlH  = 80, margin = 14;
+  const avH    = window.innerHeight - ctrlH - margin * 2;
+  const avW    = window.innerWidth  - margin * 2;
+  const scale  = Math.min(avH / pH, avW / pW, 1);
+  wrap.style.transform    = `scale(${scale})`;
+  wrap.style.marginBottom = `-${pH * (1 - scale)}px`;
+  ctrl.style.width        = (pW * scale) + 'px';
+  document.getElementById('progRow').style.width = (pW * scale) + 'px';
+}
+
+window.addEventListener('resize', scalePhone);
+scalePhone();
+
+/* 啟動 */
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
