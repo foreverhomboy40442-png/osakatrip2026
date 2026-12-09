@@ -521,6 +521,21 @@ function s1_showSharedBar() {
   hideCursor();
 }
 
+function scrollPassIntoView(pass) {
+  if (!pass) return;
+  const win = iframeWin();
+  const doc = iframeDoc();
+  if (!win || !doc) return;
+  // 避開 sticky nav（約 52px）＋ shared-bar，讓登機證色帶完整露出
+  const navH = doc.querySelector('.nav')?.getBoundingClientRect().height || 52;
+  const barH = doc.getElementById('shared-bar')?.hidden === false
+    ? (doc.getElementById('shared-bar').getBoundingClientRect().height || 0)
+    : 0;
+  const offset = navH + barH + 10;
+  const top = pass.getBoundingClientRect().top + win.scrollY - offset;
+  win.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+}
+
 function s1_showBoardingPass() {
   const doc = iframeDoc();
   if (!doc) return;
@@ -528,21 +543,12 @@ function s1_showBoardingPass() {
   // 點導覽「航班」，捲到真實登機證區塊（讓票面色帶完整入鏡）
   const navLink = iframeQ('a[href="#flights"]');
   const goFlights = () => {
-    const flights = doc.getElementById('flights');
-    if (flights) {
-      flights.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else {
-      scrollToSection('flights');
-    }
     T(() => {
-      const pass = iframeQ('.boarding-pass') || iframeQ('#flight-slider');
-      if (pass) {
-        // 對齊票面頂部，不要切到中間
-        pass.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        const c = elCenter(pass);
-        if (c) moveCursor(c.x, Math.min(Math.max(c.y, 160), 380));
-      }
-    }, 400);
+      const pass = iframeQ('.boarding-pass') || iframeQ('#flight-slider') || doc.getElementById('flights');
+      scrollPassIntoView(pass);
+      const c = elCenter(pass);
+      if (c) moveCursor(c.x, Math.min(Math.max(c.y, 180), 400));
+    }, 200);
   };
 
   if (navLink) {
@@ -570,7 +576,7 @@ function s1_swipeReturnFlight() {
         returnDot.click();
         T(() => {
           const pass = doc.querySelectorAll('.boarding-pass')[1] || doc.querySelector('.boarding-pass.is-return');
-          if (pass) pass.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          scrollPassIntoView(pass || doc.querySelector('.boarding-pass'));
         }, 200);
       });
       return;
