@@ -1,6 +1,6 @@
 # TRIP_DATA 欄位
 
-資料在 `index.html` 的 `window.TRIP_DATA`。改完必須仍是合法 JavaScript 物件字面量。
+資料在 `index.html` 的 `window.TRIP_DATA`。改完必須仍是合法 JavaScript 物件字面量。換國家時欄位結構可沿用，內容全部換成該趟。
 
 ## trip
 
@@ -9,12 +9,12 @@
 | `title` | 頁首大標 |
 | `subtitle` | 頁首副標（區塊標題下的副標已取消，這裡仍用） |
 | `startDate` / `endDate` | `YYYY-MM-DD`，用來算倒數與「旅途已結束」 |
-| `timezone` | 如 `Asia/Tokyo` |
+| `timezone` | 當地時區，如 `Asia/Tokyo`；換國家必須改 |
 | `region` | 頁首地區字樣 |
 
 ## members
 
-四人暱稱字串陣列，順序影響身分選擇與部分列表，但**登機證座位不依這個順序**，依乘客物件上的人名。
+成員暱稱字串陣列，順序影響身分選擇與部分列表，但**登機證座位不依這個順序**，依乘客物件上的人名。
 
 ## flights[]
 
@@ -43,16 +43,9 @@
 
 `slots[]`：`time`、`title`、`detail`、`type`（交通／住宿／景點／用餐／自由）。可選 `hotelId`、`place`、`mapsUrl`。
 
-現行六日：
+天數不固定。改天數時同步：頁首「N 天」、Day 分頁、若有「第一天對去程、最後一天對回程」的航班預設滑動。
 
-1. 抵達大阪・難波
-2. 京都紅葉
-3. 海之京都（Klook 憑證＋集合地圖）
-4. 自由日（選項在 `day4Options`）
-5. 回大阪購物
-6. 回程
-
-改天數時同步：頁首「N 天」、Day 分頁、航班預設滑到去／回程的 Day 1／Day 6 邏輯。
+現行這一趟是六日大阪・京都；下一趟以新 `days[]` 為準。
 
 ## days[].booking（一日遊憑證）
 
@@ -60,17 +53,17 @@
 
 `lead` 維持遮罩。`qr` 過期就整段替換。
 
-## day4Options[]
+## day4Options[] 或自由日選項
 
-`id`（A–E）、`title`、`detail`。個人模式勾選存在 `fk18-day4-v1`；共享模式寫 `trip_day4_votes`。
+鍵名以檔內現況為準。現行是 `day4Options[]`：`id`、`title`、`detail`。個人模式勾選存在本機；共享模式寫投票表。
 
 ## transportTips[]
 
 `title`、`detail`、`origin`、`destination`、`originLabel`、`destinationLabel`、`mode`（`transit` 或 `walking`）。
 
-地圖 iframe 用 origin／destination；畫面路線文字用中文 Label。
+地圖 iframe 用 origin／destination；畫面路線文字用顯示用 Label。
 
-## localStorage 鍵
+## localStorage 鍵（現行這一趟）
 
 | 鍵 | 用途 |
 |---|---|
@@ -78,7 +71,7 @@
 | `fk18-member` | 目前身分暱稱 |
 | `fk18-expense-v1` | 個人記帳 |
 | `fk18-notes-v1` | 備忘 |
-| `fk18-day4-v1` | 個人 Day 4 勾選 |
+| `fk18-day4-v1` | 個人自由日勾選 |
 | `fk18-stairs-best` | 下樓梯單人最佳樓層 |
 
-不要無故改這些鍵名，否則使用者本機資料會讀不到。
+不要無故改這些鍵名，否則這一趟使用者本機資料會讀不到。新開一趟手冊時，改用新前綴，避免跟舊趟資料混在同一支手機。

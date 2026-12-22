@@ -22,7 +22,7 @@ https://foreverhomboy40442-png.github.io/osakatrip2026/#s=<設定>
 
 此為單檔 `index.html` 部署版。本 repo 直接改 `index.html` 內的 `window.TRIP_DATA` 與頁面腳本。
 
-Agent 維護流程見 [`.cursor/skills/osaka-trip-handbook/SKILL.md`](.cursor/skills/osaka-trip-handbook/SKILL.md)。
+Agent 維護流程見 [`.cursor/skills/travel-handbook/SKILL.md`](.cursor/skills/travel-handbook/SKILL.md)，呼叫 `/travel-handbook`。
 
 ## 授權
 
